@@ -19,6 +19,7 @@ export interface VoiceSettings {
 type StateListener = (state: AvatarState) => void;
 type AudioLevelListener = (level: number) => void;
 type TranscriptListener = (transcript: string, isFinal: boolean) => void;
+type ActionResultListener = (result: any) => void;
 
 class VoiceEngine {
   private state: AvatarState = 'IDLE';
@@ -42,6 +43,7 @@ class VoiceEngine {
   private stateListeners: Set<StateListener> = new Set();
   private audioListeners: Set<AudioLevelListener> = new Set();
   private transcriptListeners: Set<TranscriptListener> = new Set();
+  private actionListeners: Set<ActionResultListener> = new Set();
 
   constructor() {
     this.initVoices();
@@ -127,6 +129,11 @@ class VoiceEngine {
   public onTranscript(listener: TranscriptListener): () => void {
     this.transcriptListeners.add(listener);
     return () => this.transcriptListeners.delete(listener);
+  }
+
+  public onActionResult(listener: ActionResultListener): () => void {
+    this.actionListeners.add(listener);
+    return () => this.actionListeners.delete(listener);
   }
 
   // -------------------------------------------------------------
@@ -362,11 +369,15 @@ class VoiceEngine {
         res?.message?.content ||
         res?.content ||
         (typeof res === 'string' ? res : 'Directive processed, sir.');
+
+      // Notify action listeners
+      this.actionListeners.forEach((fn) => fn(res));
+
       await this.speak(answer);
       return answer;
     } catch {
       this.setState('ERROR');
-      const fallback = 'Neural uplink temporarily degraded. Standing by for local instructions.';
+      const fallback = 'Standing by for local instructions.';
       await this.speak(fallback);
       return fallback;
     }

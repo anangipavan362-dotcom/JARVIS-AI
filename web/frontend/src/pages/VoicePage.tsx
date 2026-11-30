@@ -13,6 +13,7 @@ import {
   CheckCircle,
   RefreshCw,
   Repeat,
+  ExternalLink,
 } from 'lucide-react';
 import { JarvisAvatar, AvatarState } from '../components/3d/JarvisAvatar';
 import { HolographicCard } from '../components/hud/HolographicCard';
@@ -24,6 +25,7 @@ export const VoicePage: React.FC = () => {
   const [audioLevel, setAudioLevel] = useState<number>(0);
   const [transcript, setTranscript] = useState<string>('');
   const [lastResponse, setLastResponse] = useState<string>('');
+  const [actionResult, setActionResult] = useState<any>(null);
   const [fallbackText, setFallbackText] = useState<string>('');
   const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [settings, setSettings] = useState<VoiceSettings>(voiceEngine.getSettings());
@@ -33,6 +35,7 @@ export const VoicePage: React.FC = () => {
     const unsubState = voiceEngine.onStateChange((st) => setAvatarState(st));
     const unsubAudio = voiceEngine.onAudioLevel((lvl) => setAudioLevel(lvl));
     const unsubTranscript = voiceEngine.onTranscript((text) => setTranscript(text));
+    const unsubAction = voiceEngine.onActionResult((res) => setActionResult(res));
 
     setAvailableVoices(voiceEngine.getVoices());
     const interval = setInterval(() => {
@@ -47,6 +50,7 @@ export const VoicePage: React.FC = () => {
       unsubState();
       unsubAudio();
       unsubTranscript();
+      unsubAction();
       clearInterval(interval);
     };
   }, []);
@@ -225,6 +229,43 @@ export const VoicePage: React.FC = () => {
           <p className="text-xs font-mono text-gray-300 min-h-[70px] leading-relaxed">
             {lastResponse ? `"${lastResponse}"` : 'Awaiting tactical synthesis...'}
           </p>
+
+          {/* Action Execution Badge & Direct Link */}
+          {actionResult && actionResult.category && actionResult.category !== 'AI_CONVERSATION' && (
+            <div className="mt-2.5 p-3 rounded-xl bg-black/60 border border-white/20 text-xs font-mono space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-hud font-bold text-white uppercase tracking-wider px-2 py-0.5 rounded bg-white/10 border border-white/20">
+                  [{actionResult.category}]
+                </span>
+                <span className="text-[9px] font-mono px-2 py-0.5 rounded uppercase tracking-wider font-bold bg-white text-black">
+                  {actionResult.status || 'SUCCESS'}
+                </span>
+              </div>
+
+              {/* Calculation Result */}
+              {actionResult.category === 'CALCULATION' && actionResult.action_data?.display && (
+                <div className="p-2 rounded bg-white/5 border border-white/10 text-white font-mono text-center text-sm font-bold">
+                  {actionResult.action_data.display}
+                </div>
+              )}
+
+              {/* Destination URL */}
+              {(actionResult.category === 'BROWSER_ACTION' || actionResult.category === 'WEB_SEARCH') && actionResult.target && (
+                <div className="pt-1">
+                  <a
+                    href={actionResult.target}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-white text-black font-hud text-[11px] font-black uppercase tracking-wider hover:bg-gray-200 transition-colors"
+                  >
+                    <span>OPEN {actionResult.action_data?.site || 'DESTINATION'} &rarr;</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              )}
+            </div>
+          )}
+
           {lastResponse && (
             <div className="mt-3 pt-2 border-t border-white/10 flex justify-end">
               <button

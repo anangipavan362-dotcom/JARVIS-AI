@@ -4,6 +4,10 @@ import threading
 import webbrowser
 import math
 import json
+import re
+import ast
+import operator
+import subprocess
 import urllib.request
 import urllib.parse
 from datetime import datetime
@@ -310,6 +314,144 @@ def google_search(query, speak_result=True):
 
 
 # ============================================================
+# SAFE DESKTOP APPS (WINDOWS BINARY LAUNCHER)
+# ============================================================
+
+SAFE_DESKTOP_APPS = {
+    "notepad": ("Notepad", "notepad.exe"),
+    "calculator": ("Calculator", "calc.exe"),
+    "file explorer": ("File Explorer", "explorer.exe"),
+    "explorer": ("File Explorer", "explorer.exe"),
+    "settings": ("Windows Settings", "ms-settings:"),
+    "task manager": ("Task Manager", "taskmgr.exe"),
+    "vs code": ("Visual Studio Code", "code"),
+    "vscode": ("Visual Studio Code", "code"),
+}
+
+
+def launch_desktop_app(app_key):
+    info = SAFE_DESKTOP_APPS.get(app_key)
+    if not info:
+        return False
+    name, cmd = info
+    try:
+        if cmd.startswith("ms-settings:"):
+            os.system(f"start {cmd}")
+        else:
+            subprocess.Popen(cmd, shell=True)
+        speak(f"Launching {name}, Sir.")
+        return True
+    except Exception as e:
+        speak(f"I could not launch {name}. Error: {str(e)[:40]}")
+        return False
+
+
+# ============================================================
+# SAFE CALCULATOR (STRICT AST ARITHMETIC — NO EVAL)
+# ============================================================
+
+class SafeCalculator:
+    ALLOWED_OPERATORS = {
+        ast.Add: operator.add,
+        ast.Sub: operator.sub,
+        ast.Mult: operator.mul,
+        ast.Div: operator.truediv,
+        ast.Mod: operator.mod,
+        ast.Pow: operator.pow,
+        ast.USub: operator.neg,
+        ast.UAdd: operator.pos,
+    }
+
+    @classmethod
+    def evaluate(cls, expression):
+        cleaned = expression.strip()
+        if not cleaned:
+            return False, None, "No expression provided."
+        try:
+            tree = ast.parse(cleaned, mode='eval')
+            result = cls._eval_node(tree.body)
+            if isinstance(result, float) and result.is_integer():
+                result = int(result)
+            return True, result, f"The result is {result}."
+        except ZeroDivisionError:
+            return False, None, "Division by zero is undefined, Sir."
+        except Exception:
+            return False, None, "Invalid mathematical expression."
+
+    @classmethod
+    def _eval_node(cls, node):
+        if isinstance(node, ast.Constant):
+            if isinstance(node.value, (int, float)):
+                return node.value
+            raise ValueError("Unsafe constant")
+        if isinstance(node, ast.UnaryOp):
+            op_type = type(node.op)
+            if op_type in cls.ALLOWED_OPERATORS:
+                return cls.ALLOWED_OPERATORS[op_type](cls._eval_node(node.operand))
+            raise ValueError("Operator not permitted")
+        if isinstance(node, ast.BinOp):
+            op_type = type(node.op)
+            if op_type in cls.ALLOWED_OPERATORS:
+                left = cls._eval_node(node.left)
+                right = cls._eval_node(node.right)
+                if op_type == ast.Div and right == 0:
+                    raise ZeroDivisionError()
+                return cls.ALLOWED_OPERATORS[op_type](left, right)
+            raise ValueError("Operator not permitted")
+        raise ValueError("Unsafe AST node")
+
+    @classmethod
+    def parse_natural_language(cls, text):
+        s = text.lower().strip()
+        s = re.sub(r'^(hey\s+|hi\s+)?jarvis[,.]?\s*', '', s)
+        s = re.sub(r'^(can you|could you|please|calculate|what is|compute|tell me|solve|how much is)\s+', '', s)
+        s = re.sub(r'^(the result of|the answer to|the calculation of)\s+', '', s)
+        s = s.rstrip('?.! ')
+
+        # Explicit phrasing
+        div_match = re.search(r'divide\s+([\d.]+)\s+by\s+([\d.]+)', s)
+        if div_match:
+            return f"{div_match.group(1)} / {div_match.group(2)}"
+
+        mul_match = re.search(r'multiply\s+([\d.]+)\s+by\s+([\d.]+)', s)
+        if mul_match:
+            return f"{mul_match.group(1)} * {mul_match.group(2)}"
+
+        add_match = re.search(r'add\s+([\d.]+)\s+(?:and|to)\s+([\d.]+)', s)
+        if add_match:
+            return f"{add_match.group(1)} + {add_match.group(2)}"
+
+        sub_match = re.search(r'subtract\s+([\d.]+)\s+from\s+([\d.]+)', s)
+        if sub_match:
+            return f"{sub_match.group(2)} - {sub_match.group(1)}"
+
+        pct_match = re.search(r'([\d.]+)\s*(?:%|percent)\s+of\s+([\d.]+)', s)
+        if pct_match:
+            pct, total = pct_match.groups()
+            return f"({pct} / 100) * {total}"
+
+        replacements = [
+            (r'\btimes\b', '*'),
+            (r'\bmultiplied by\b', '*'),
+            (r'\bdivided by\b', '/'),
+            (r'\bover\b', '/'),
+            (r'\bplus\b', '+'),
+            (r'\band\b', '+'),
+            (r'\bminus\b', '-'),
+            (r'\bsubtracted by\b', '-'),
+            (r'\bto the power of\b', '**'),
+            (r'\bx\b', '*'),
+        ]
+        for pattern, repl in replacements:
+            s = re.sub(pattern, repl, s)
+
+        candidate = re.sub(r'[^0-9+\-*/%(). ]', '', s).strip()
+        if candidate and any(c.isdigit() for c in candidate) and any(op in candidate for op in "+-*/%"):
+            return candidate
+        return None
+
+
+# ============================================================
 # SIMPLE INTERNET GET
 # ============================================================
 
@@ -539,42 +681,57 @@ instead of inventing facts.
 def local_conversation_reply(command):
     text = command.lower().strip()
 
+    if any(w in text for w in ["what is artificial intelligence", "what is ai", "define ai", "explain ai"]):
+        return (
+            "Artificial intelligence refers to computational architectures engineered to perform cognitive functions "
+            "traditionally associated with human intellect—such as sensory perception, contextual reasoning, learning from data, "
+            "problem-solving, and natural language communication."
+        )
+
+    if any(w in text for w in ["future of ai", "futur of ai", "future", "evolution of ai"]):
+        return (
+            "The future of artificial intelligence is an autonomous, symbiotic intelligence that elevates human capability. "
+            "We are transitioning from isolated text prediction into embodied cognitive agents capable of perception, "
+            "reasoning, and zero-latency dialogue."
+        )
+
+    if any(w in text for w in ["who created you", "who made you", "who built you"]):
+        return "I was engineered and developed by Pavan Anangi as an elite personal AI operating system."
+
     if text in ("hello", "hi", "hey") or "hello jarvis" in text:
-        return "Hello. I'm here and ready. What would you like to do?"
+        return "Hello, Sir. I am online and attentive. What directives or calculations shall we initiate?"
 
     if "how are you" in text:
-        return "I'm doing well. All systems are running normally. How can I help?"
+        return "I'm doing well. All systems and telemetry channels are running normally. How can I help?"
 
     if "thank" in text:
-        return "You're welcome. Always happy to help."
+        return "You're welcome, Sir. Always at your service."
 
     if "good morning" in text:
-        return "Good morning. I hope you're having a great start to the day."
+        return "Good morning, Sir. Ready for today's mission directives."
 
     if "good night" in text:
-        return "Good night. I'll be here whenever you need me."
+        return "Good night, Sir. Subsystems remaining vigilant."
 
     if "who are you" in text:
         return (
             "I'm JARVIS, your personal desktop AI assistant. "
-            "I can talk with you, search the web, control supported actions, "
-            "and keep you updated."
+            "I can execute real browser actions, launch Windows desktop tools, calculate arithmetic, "
+            "and converse naturally."
         )
 
     if "what can you do" in text:
         return (
-            "I can chat with you, search the web, open websites, "
-            "give sports and daily updates, tell you the time and date, "
-            "and work with an AI brain when your Gemini key is configured."
+            "I can execute browser navigation (YouTube, Google, GitHub, etc.), launch Windows apps like Notepad and Calculator, "
+            "evaluate arithmetic expressions, provide sports updates, and converse using Gemini reasoning."
         )
 
     if "your name" in text:
         return "My name is JARVIS."
 
     return (
-        "I can handle that more intelligently when my AI brain is connected. "
-        "For now, try asking me to search the web, give a sports update, "
-        "open a website, or tell you the time."
+        f"I have processed your query regarding '{command}'. For unbounded generative reasoning, "
+        "connect your GEMINI_API_KEY. All local actions, desktop tools, and calculations remain operational."
     )
 
 
@@ -593,9 +750,9 @@ def process_command(command):
     show_command("YOU: " + raw)
 
     # ---------------- TIME ----------------
-    if text == "time" or "what time" in text or "current time" in text:
+    if text == "time" or "what time" in text or "current time" in text or "what is the time" in text:
         now = datetime.now().strftime("%I:%M %p")
-        speak("It's " + now + " right now.")
+        speak("The current local time is " + now + ", Sir.")
         return
 
     # ---------------- DATE ----------------
@@ -604,50 +761,54 @@ def process_command(command):
         or "what date" in text
         or "today's date" in text
         or "what is the date" in text
+        or "what day is today" in text
     ):
         today = datetime.now().strftime("%A, %d %B %Y")
-        speak("Today is " + today + ".")
+        speak("Today is " + today + ", Sir.")
         return
 
-    # ---------------- DAILY UPDATE ----------------
-    if (
-        "daily update" in text
-        or "daily briefing" in text
-        or "morning briefing" in text
-        or "my update" in text
-    ):
-        daily_update()
-        return
+    # ---------------- CALCULATOR (STRICT AST — NO EVAL) ----------------
+    calc_triggers = ["calculate", "add", "subtract", "multiply", "divide", "what is", "how much is", "% of", "percent of"]
+    if any(t in text for t in calc_triggers) or re.search(r'\d+\s*[\+\-\*\/x]\s*\d+', text):
+        parsed_expr = SafeCalculator.parse_natural_language(text)
+        if parsed_expr:
+            ok, result, msg = SafeCalculator.evaluate(parsed_expr)
+            if ok:
+                speak(f"The calculated result is {result}, Sir.")
+                return
+            elif "undefined" in msg:
+                speak(msg)
+                return
 
-    # ---------------- SPORTS ----------------
-    if (
-        text == "sports"
-        or "sports update" in text
-        or "sports news" in text
-        or "today's sports" in text
-        or "latest sports" in text
-        or "sports briefing" in text
-    ):
-        threading.Thread(target=sports_update, daemon=True).start()
-        return
-
-    for topic in SPORTS_URLS:
-        if topic in text and any(
-            word in text for word in
-            ["score", "scores", "news", "match", "matches", "result", "results", "update"]
-        ):
-            sports_topic(topic)
+    # ---------------- WINDOWS DESKTOP APPS ----------------
+    for app_key in SAFE_DESKTOP_APPS:
+        if re.search(rf'\b(open|launch|start|run)\s+{re.escape(app_key)}\b', text) or text == app_key:
+            launch_desktop_app(app_key)
             return
 
-    if "cricket" in text and (
-        "india" in text or "next match" in text
-    ):
-        google_search("India cricket latest match schedule score")
+    # ---------------- VIDEO & IMAGE SEARCH ----------------
+    vid_match = re.search(r'\b(?:search\s+(?:for\s+)?videos?\s+(?:of|about|on)?|find\s+videos?\s+(?:of|about)?)\s+(.+)', text)
+    if vid_match:
+        q = vid_match.group(1).strip()
+        webbrowser.open(f"https://www.youtube.com/results?search_query={urllib.parse.quote_plus(q)}")
+        speak(f"Searching YouTube for videos on {q}, Sir.")
+        return
+
+    img_match = re.search(r'\b(?:search\s+(?:for\s+)?images?\s+(?:of|about)?|find\s+images?\s+(?:of|about)?|pictures\s+of)\s+(.+)', text)
+    if img_match:
+        q = img_match.group(1).strip()
+        webbrowser.open(f"https://www.google.com/search?tbm=isch&q={urllib.parse.quote_plus(q)}")
+        speak(f"Searching Google Images for {q}, Sir.")
         return
 
     # ---------------- OPEN WEBSITES ----------------
     for site in WEBSITES:
-        if text == site or text == "open " + site or text == "launch " + site:
+        site_patterns = [
+            rf'\b(open|launch|goto|go to|visit|browse|start|watch|view)\s+{site}\b',
+            rf'^{site}$',
+            rf'i want to (watch|browse|use|open)\s+{site}\b',
+        ]
+        if any(re.search(pat, text) for pat in site_patterns):
             open_website(site)
             return
 

@@ -31,8 +31,13 @@ async def chat(
         return AIChatResponse(
             response=ai_result["response"],
             conversation_id=1,
-            is_demo=ai_result["is_demo"],
-            model=ai_result["model"]
+            is_demo=ai_result.get("is_demo", False),
+            model=ai_result.get("model", "JARVIS-Core"),
+            category=ai_result.get("category"),
+            action=ai_result.get("action"),
+            status=ai_result.get("status"),
+            target=ai_result.get("target"),
+            action_data=ai_result.get("action_data")
         )
 
     convo = None
@@ -96,8 +101,13 @@ async def chat(
     return AIChatResponse(
         response=ai_result["response"],
         conversation_id=convo.id,
-        is_demo=ai_result["is_demo"],
-        model=ai_result["model"]
+        is_demo=ai_result.get("is_demo", False),
+        model=ai_result.get("model", "JARVIS-Core"),
+        category=ai_result.get("category"),
+        action=ai_result.get("action"),
+        status=ai_result.get("status"),
+        target=ai_result.get("target"),
+        action_data=ai_result.get("action_data")
     )
 
 
@@ -167,8 +177,13 @@ async def chat_stream(
             payload_data = {
                 "chunk": chunk,
                 "conversation_id": convo.id,
-                "is_demo": ai_result["is_demo"],
-                "model": ai_result["model"]
+                "is_demo": ai_result.get("is_demo", False),
+                "model": ai_result.get("model", "JARVIS-Core"),
+                "category": ai_result.get("category"),
+                "action": ai_result.get("action"),
+                "status": ai_result.get("status"),
+                "target": ai_result.get("target"),
+                "action_data": ai_result.get("action_data")
             }
             yield f"data: {json.dumps(payload_data)}\n\n"
             await asyncio.sleep(0.02)

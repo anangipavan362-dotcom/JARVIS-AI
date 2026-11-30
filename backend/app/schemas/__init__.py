@@ -210,6 +210,11 @@ class AIChatResponse(BaseModel):
     conversation_id: int
     is_demo: bool = False
     model: str = "gemini-2.5-flash"
+    category: Optional[str] = None
+    action: Optional[str] = None
+    status: Optional[str] = None
+    target: Optional[str] = None
+    action_data: Optional[Dict[str, Any]] = None
 
 
 class AISummarizeRequest(BaseModel):

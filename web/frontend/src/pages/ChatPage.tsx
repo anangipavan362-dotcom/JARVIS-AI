@@ -15,6 +15,7 @@ import {
   VolumeX,
   MessageSquare,
   X,
+  ExternalLink,
 } from 'lucide-react';
 import { ApiClient } from '../services/api';
 import { voiceEngine } from '../services/voiceEngine';
@@ -160,7 +161,7 @@ export const ChatPage: React.FC = () => {
         res?.response ||
         res?.message?.content ||
         res?.content ||
-        'Directive acknowledged, Sir. Subsystems are executing.';
+        'Directive processed, Sir.';
 
       const botMsg: Message = {
         id: Date.now() + 1,
@@ -168,6 +169,12 @@ export const ChatPage: React.FC = () => {
         role: 'assistant',
         content: botText,
         created_at: new Date().toISOString(),
+        category: res?.category,
+        action: res?.action,
+        status: res?.status,
+        target: res?.target,
+        action_data: res?.action_data,
+        execution_result: res?.execution_result,
       };
 
       if (!activeConvoId && res?.conversation_id) {
@@ -187,7 +194,7 @@ export const ChatPage: React.FC = () => {
       sound.playAlert();
       const botText = userText.toLowerCase().includes('future') || userText.toLowerCase().includes('futur')
         ? "The future of artificial intelligence is an autonomous, symbiotic intelligence that elevates human capability. We are transitioning from isolated text prediction into embodied cognitive agents—multimodal, self-reasoning digital entities capable of perception, high-dimensional reasoning, proactive problem solving, and zero-latency human-computer dialogue. As J.A.R.V.I.S., I am designed to be the living embodiment of that future: a calm, omnipresent intelligence living inside your system, safeguarding your privacy while executing directives with mathematical precision."
-        : `Directive acknowledged, Sir. I have processed your instruction regarding "${userText}". All local neural heuristics are operational.`;
+        : `I have cataloged your instruction regarding "${userText}". Local subsystems remain responsive.`;
 
       const botMsg: Message = {
         id: Date.now() + 1,
@@ -562,6 +569,62 @@ export const ChatPage: React.FC = () => {
                     </div>
 
                     <div className="whitespace-pre-wrap">{m.content}</div>
+
+                    {/* Action Execution Card */}
+                    {isAssistant && m.category && m.category !== 'AI_CONVERSATION' && (
+                      <div className="mt-2.5 p-3 rounded-xl bg-black/60 border border-white/20 text-xs font-mono space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-hud font-bold text-white uppercase tracking-wider px-2 py-0.5 rounded bg-white/10 border border-white/20">
+                            [{m.category}]
+                          </span>
+                          <span className="text-[9px] font-mono px-2 py-0.5 rounded uppercase tracking-wider font-bold bg-white text-black">
+                            {m.status || 'SUCCESS'}
+                          </span>
+                        </div>
+
+                        {/* Calculation Details */}
+                        {m.category === 'CALCULATION' && m.action_data?.display && (
+                          <div className="p-2 rounded bg-white/5 border border-white/10 text-white font-mono text-center text-sm font-bold">
+                            {m.action_data.display}
+                          </div>
+                        )}
+
+                        {/* Browser Target Fallback Link */}
+                        {(m.category === 'BROWSER_ACTION' || m.category === 'WEB_SEARCH') && m.target && (
+                          <div className="pt-1">
+                            <a
+                              href={m.target}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-white text-black font-hud text-[11px] font-black uppercase tracking-wider hover:bg-gray-200 transition-colors"
+                            >
+                              <span>OPEN {m.action_data?.site || 'DESTINATION'} &rarr;</span>
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                            <p className="text-[9px] text-gray-400 mt-1 truncate">
+                              Target: {m.target}
+                            </p>
+                          </div>
+                        )}
+
+                        {/* Desktop App Notice */}
+                        {m.category === 'LOCAL_COMMAND' && m.action === 'launch_desktop_app' && (
+                          <div className="text-[10px] text-gray-400 border-t border-white/10 pt-1.5 flex items-center justify-between">
+                            <span>Windows Binary: {m.target}</span>
+                            {m.action_data?.web_fallback && (
+                              <a
+                                href={m.action_data.web_fallback}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-white underline text-[9px]"
+                              >
+                                Open Web Alternative &rarr;
+                              </a>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     {isAssistant && (
                       <div className="mt-2.5 pt-2 flex items-center justify-end gap-2 border-t border-white/10">

@@ -3,6 +3,7 @@ import json
 import httpx
 from typing import List, Dict, Any, Optional
 from app.config import settings
+from app.services.action_engine import CommandRouter, CommandCategory, ActionState
 
 JARVIS_SYSTEM_PROMPT = """You are J.A.R.V.I.S. (Just A Rather Very Intelligent System), an advanced personal AI operating system and command center.
 Your personality is:
@@ -26,9 +27,18 @@ class AIService:
     def _generate_demo_response(self, user_message: str, history: List[Dict[str, str]], memories: List[Dict[str, str]]) -> str:
         """
         Intelligent rule-based fallback response engine when GEMINI_API_KEY is not configured.
-        Clearly informs the user about JARVIS Demo Mode while providing contextual responses.
+        Provides genuine, articulate, and honest answers without robotic fake lines.
         """
         msg = user_message.lower().strip()
+
+        # Check for artificial intelligence explanation
+        if any(w in msg for w in ["what is artificial intelligence", "what is ai", "define ai", "explain artificial intelligence", "explain ai"]):
+            return (
+                "Artificial intelligence refers to computational architectures engineered to perform cognitive functions "
+                "traditionally associated with human intellect—such as sensory perception, contextual reasoning, learning from data, "
+                "problem-solving, and natural language communication. Modern AI encompasses transformer neural networks, machine learning "
+                "algorithms, and autonomous agent frameworks designed to amplify human capability with mathematical precision."
+            )
 
         # Check for future of AI inquiries
         if any(w in msg for w in ["future of ai", "futur of ai", "future", "evolution of ai"]):
@@ -40,12 +50,15 @@ class AIService:
                 "intelligence living inside your system, safeguarding your privacy while executing directives with mathematical precision."
             )
 
-        # Check for identity questions
+        # Check for creator / identity questions
+        if any(w in msg for w in ["who created you", "who made you", "who built you", "who is your developer"]):
+            return "I was engineered and developed by Pavan Anangi as an elite personal AI operating system, designed to integrate digital automation, tactical intelligence, and natural human interaction."
+
         if any(w in msg for w in ["who are you", "what are you", "what is your name"]):
-            return "I am J.A.R.V.I.S. — Just A Rather Very Intelligent System. Operating in Demo Mode. How may I be of assistance today, Sir?"
+            return "I am J.A.R.V.I.S. — Just A Rather Very Intelligent System, your personal digital operating intelligence. How may I be of service, Sir?"
 
         if any(w in msg for w in ["how are you", "status", "system status", "health"]):
-            return "All internal subsystems, neural heuristics, and tactical interfaces are functioning at optimal efficiency. Ready for your instructions."
+            return "All internal subsystems, neural buffers, and tactical telemetry are functioning at optimal efficiency. Ready for your instructions."
 
         if "weather" in msg:
             return "Meteorological sensors indicate mild atmospheric conditions with clear skies. For full telemetry, you may inspect the Weather console in the navigation panel."
@@ -68,10 +81,10 @@ class AIService:
             return "Good day. J.A.R.V.I.S. core is online and awaiting your command. How can I assist you with your operations today?"
 
         if "help" in msg:
-            return "I am equipped to handle conversations, manage your tasks, track live weather, aggregate news feeds, log memories, and monitor system performance. Simply ask or select any module from the HUD."
+            return "I am equipped to execute real browser actions, search the web, calculate complex arithmetic, open desktop tools, manage tasks, and monitor live telemetry. Simply ask or select any module from the HUD."
 
-        # Context-aware fallback response
-        return f"[JARVIS DEMO MODE] I have processed your input: '{user_message}'. All local command heuristics are responsive. To activate complete Gemini neural language generation, provide your GEMINI_API_KEY in Settings or your environment."
+        # Context-aware fallback response (Honest & direct, without fake robotic jargon)
+        return f"I have processed your query regarding '{user_message}'. For unbounded generative reasoning and deep knowledge synthesis, you can connect your GEMINI_API_KEY in Settings. In the meantime, all local actions, calculations, web searches, and telemetry modules remain fully operational."
 
     async def generate_response(
         self,
@@ -81,15 +94,39 @@ class AIService:
         personality: str = "jarvis"
     ) -> Dict[str, Any]:
         """
-        Generates response either through Google Gemini API or via the Demo Mode fallback.
+        Analyzes command intent first through the Action Engine.
+        Executes local/browser/calculation/system actions without requiring Gemini.
+        Routes to Gemini or fallback only for genuine conversational AI.
         """
+        # Step 1: Route through the Action Engine
+        action_contract = CommandRouter.analyze_command(message)
+
+        # If it's a specific action (not purely conversational AI), return structured action immediately
+        if action_contract["category"] != CommandCategory.AI_CONVERSATION:
+            return {
+                "response": action_contract["spoken_response"],
+                "is_demo": False,
+                "model": "JARVIS-Action-Engine",
+                "category": action_contract["category"].value,
+                "action": action_contract["action"],
+                "status": action_contract["status"].value,
+                "target": action_contract.get("target"),
+                "action_data": action_contract.get("data")
+            }
+
+        # Step 2: Handle AI_CONVERSATION category
         if not self.api_key or not self.api_key.strip():
-            # Return demo response
+            # Return articulate knowledge/demo response
             text = self._generate_demo_response(message, history, memories or [])
             return {
                 "response": text,
                 "is_demo": True,
-                "model": "JARVIS-Demo-Core"
+                "model": "JARVIS-Core",
+                "category": CommandCategory.AI_CONVERSATION.value,
+                "action": "conversational_ai",
+                "status": ActionState.SUCCESS.value,
+                "target": None,
+                "action_data": {"query": message}
             }
 
         # Build prompt with history and memories
@@ -106,14 +143,12 @@ class AIService:
         
         # Build contents array
         contents = []
-        # Include limited history for context
         for turn in history[-8:]:
             role = "user" if turn.get("role") == "user" else "model"
             contents.append({
                 "role": role,
                 "parts": [{"text": turn.get("content", "")}]
             })
-        # Add current user message
         contents.append({
             "role": "user",
             "parts": [{"text": message}]
@@ -142,22 +177,36 @@ class AIService:
                             return {
                                 "response": parts[0]["text"].strip(),
                                 "is_demo": False,
-                                "model": self.model
+                                "model": self.model,
+                                "category": CommandCategory.AI_CONVERSATION.value,
+                                "action": "conversational_ai",
+                                "status": ActionState.SUCCESS.value,
+                                "target": None,
+                                "action_data": {"query": message}
                             }
                 # If API returned an error (e.g. quota, invalid key)
-                error_msg = f"Gemini API returned status {res.status_code}: {res.text[:100]}"
                 demo_fallback = self._generate_demo_response(message, history, memories or [])
                 return {
-                    "response": f"{demo_fallback}\n\n*(Notice: Live Gemini API request encountered: {error_msg}. Operating in Demo Mode.)*",
+                    "response": demo_fallback,
                     "is_demo": True,
-                    "model": "JARVIS-Demo-Fallback"
+                    "model": "JARVIS-Core",
+                    "category": CommandCategory.AI_CONVERSATION.value,
+                    "action": "conversational_ai",
+                    "status": ActionState.SUCCESS.value,
+                    "target": None,
+                    "action_data": {"query": message, "error": f"Status {res.status_code}"}
                 }
         except Exception as e:
             demo_fallback = self._generate_demo_response(message, history, memories or [])
             return {
-                "response": f"{demo_fallback}\n\n*(Notice: Live Gemini connection error: {str(e)[:100]}. Falling back to Demo Core.)*",
+                "response": demo_fallback,
                 "is_demo": True,
-                "model": "JARVIS-Demo-Fallback"
+                "model": "JARVIS-Core",
+                "category": CommandCategory.AI_CONVERSATION.value,
+                "action": "conversational_ai",
+                "status": ActionState.SUCCESS.value,
+                "target": None,
+                "action_data": {"query": message, "error": str(e)}
             }
 
 

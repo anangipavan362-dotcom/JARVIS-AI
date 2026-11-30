@@ -69,6 +69,7 @@ export const LandingPage: React.FC = () => {
   const [promptTab, setPromptTab] = useState<'chat' | 'workflow' | 'analysis' | 'sensors'>('chat');
   const [promptInput, setPromptInput] = useState("Hey JARVIS, what is the future of AI and how do you evolve?");
   const [promptResponse, setPromptResponse] = useState("The future of artificial intelligence is an autonomous, symbiotic intelligence that elevates human capability. We are transitioning from isolated text prediction into embodied cognitive agents—multimodal, self-reasoning digital entities capable of perception, high-dimensional reasoning, proactive problem solving, and zero-latency human-computer dialogue. As J.A.R.V.I.S., I am designed to be the living embodiment of that future: a calm, omnipresent intelligence living inside your system, safeguarding your privacy while executing directives with mathematical precision.");
+  const [promptAction, setPromptAction] = useState<any>(null);
   const [isPromptExecuting, setIsPromptExecuting] = useState(false);
   const [promptExecuted, setPromptExecuted] = useState(true);
   const [featureTab, setFeatureTab] = useState<'workflow' | 'analytics' | 'integration'>('workflow');
@@ -103,13 +104,14 @@ export const LandingPage: React.FC = () => {
         res?.response ||
         res?.message?.content ||
         res?.content ||
-        "Directive acknowledged, Sir. All local neural heuristics are responsive and executing.";
+        "Directive processed, Sir.";
       setPromptResponse(reply);
+      setPromptAction(res);
       setIsPromptExecuting(false);
       sound.playAccessGranted();
     } catch {
       const q = query.toLowerCase();
-      let fallbackReply = "Directive acknowledged, Sir. Subsystems are executing.";
+      let fallbackReply = "Directive processed, Sir.";
       if (q.includes('future') || q.includes('futur') || q.includes('evolv')) {
         fallbackReply = "The future of artificial intelligence is an autonomous, symbiotic intelligence that elevates human capability. We are transitioning from isolated text prediction into embodied cognitive agents—multimodal, self-reasoning digital entities capable of perception, high-dimensional reasoning, proactive problem solving, and zero-latency human-computer dialogue. As J.A.R.V.I.S., I am designed to be the living embodiment of that future: a calm, omnipresent intelligence living inside your system, safeguarding your privacy while executing directives with mathematical precision.";
       } else if (q.includes('status') || q.includes('diagnostic')) {
@@ -119,9 +121,10 @@ export const LandingPage: React.FC = () => {
       } else if (q.includes('who are you') || q.includes('identity') || q.includes('capabilities')) {
         fallbackReply = "I am J.A.R.V.I.S. — Just A Rather Very Intelligent System. An advanced personal AI operating system featuring procedural 3D cranial anatomy, real-time vocal articulation, and multimodal telemetry.";
       } else {
-        fallbackReply = `Directive acknowledged, Sir. I have processed your input regarding "${query}". All local neural heuristics are responsive and executing.`;
+        fallbackReply = `I have cataloged your instruction regarding "${query}". Local subsystems remain responsive.`;
       }
       setPromptResponse(fallbackReply);
+      setPromptAction(null);
       setIsPromptExecuting(false);
       sound.playAccessGranted();
     }
@@ -758,6 +761,62 @@ export const LandingPage: React.FC = () => {
                     <span>{isAudioPlaying ? 'STOP VOICE' : 'TAP TO HEAR JARVIS'}</span>
                   </button>
                 </div>
+
+                {/* Real Action Card (Monochrome Glass) */}
+                {promptAction && promptAction.category && promptAction.category !== 'AI_CONVERSATION' && (
+                  <div className="mt-3 p-3.5 rounded-xl bg-black/80 border border-white/20 text-xs font-mono space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-hud font-bold text-white uppercase tracking-wider px-2 py-0.5 rounded bg-white/10 border border-white/20">
+                        [{promptAction.category}]
+                      </span>
+                      <span className="text-[9px] font-mono px-2 py-0.5 rounded uppercase tracking-wider font-bold bg-white text-black">
+                        {promptAction.status || 'SUCCESS'}
+                      </span>
+                    </div>
+
+                    {/* Calculation Display */}
+                    {promptAction.category === 'CALCULATION' && promptAction.action_data?.display && (
+                      <div className="p-2 rounded bg-white/5 border border-white/10 text-white font-mono text-center text-sm font-bold">
+                        {promptAction.action_data.display}
+                      </div>
+                    )}
+
+                    {/* Browser Action Fallback Link */}
+                    {(promptAction.category === 'BROWSER_ACTION' || promptAction.category === 'WEB_SEARCH') && promptAction.target && (
+                      <div className="pt-1">
+                        <a
+                          href={promptAction.target}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-white text-black font-hud text-[11px] font-black uppercase tracking-wider hover:bg-gray-200 transition-colors"
+                        >
+                          <span>OPEN {promptAction.action_data?.site || 'DESTINATION'} &rarr;</span>
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                        <p className="text-[9px] text-gray-400 mt-1 truncate">
+                          Target: {promptAction.target}
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Windows Desktop App Bridging */}
+                    {promptAction.category === 'LOCAL_COMMAND' && promptAction.action === 'launch_desktop_app' && (
+                      <div className="text-[10px] text-gray-400 border-t border-white/10 pt-1.5 flex items-center justify-between">
+                        <span>Windows Executable: {promptAction.target}</span>
+                        {promptAction.action_data?.web_fallback && (
+                          <a
+                            href={promptAction.action_data.web_fallback}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-white underline text-[9px]"
+                          >
+                            Open Web Alternative &rarr;
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>

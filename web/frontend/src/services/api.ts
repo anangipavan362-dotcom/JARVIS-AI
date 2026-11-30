@@ -1,3 +1,5 @@
+import { CommandRouter, ActionExecutor, ActionContract, ExecutionResult } from './actionEngine';
+
 const rawApiUrl = (((import.meta as any).env?.VITE_API_URL as string) || '').replace(/\/+$/, '');
 const API_BASE = rawApiUrl
   ? (rawApiUrl.endsWith('/api') ? rawApiUrl : `${rawApiUrl}/api`)
@@ -138,29 +140,41 @@ export class ApiClient {
         }
       } catch {}
 
-      const q = userQuery.toLowerCase().trim();
+      // Analyze intent using the autonomous client-side Action Engine
+      const actionContract = CommandRouter.analyzeCommand(userQuery);
       let reply = '';
+      let isAction = false;
 
-      if (q.includes('future of ai') || q.includes('futur of ai') || q.includes('future') || q.includes('evolution')) {
-        reply = "The future of artificial intelligence is an autonomous, symbiotic intelligence that elevates human capability. We are transitioning from isolated text prediction into embodied cognitive agents—multimodal, self-reasoning digital entities capable of perception, high-dimensional reasoning, proactive problem solving, and zero-latency human-computer dialogue. As J.A.R.V.I.S., I am designed to be the living embodiment of that future: a calm, omnipresent intelligence living inside your system, safeguarding your privacy while executing directives with mathematical precision.";
-      } else if (q.includes('who are you') || q.includes('what are you') || q.includes('your name')) {
-        reply = "I am J.A.R.V.I.S. — Just A Rather Very Intelligent System. An advanced personal AI operating system featuring procedural 3D cranial anatomy, real-time vocal articulation, and multimodal telemetry. How may I serve you today, Sir?";
-      } else if (q.includes('how are you') || q.includes('status') || q.includes('health')) {
-        reply = "All internal subsystems, neural heuristics, and tactical interfaces are operating at peak efficiency (99.98% zero-trust uptime). Defense telemetry, weather radar, and mission memory banks are fully armed. Standing by for directives.";
-      } else if (q.includes('weather') || q.includes('meteorolog') || q.includes('forecast')) {
-        reply = "Meteorological sensors indicate mild atmospheric conditions with clear skies (24°C, 45% humidity, 12 km/h wind in Phagwara). Atmospheric radar models are updated in real time under the Meteorology console.";
-      } else if (q.includes('task') || q.includes('mission') || q.includes('directive') || q.includes('todo')) {
-        reply = "Your mission manifest is synchronized. Priority directives are cataloged across High, Medium, and Urgent queues. You can review and update tactical tasks on the left sidebar.";
-      } else if (q.includes('news') || q.includes('headline')) {
-        reply = "Information wire feeds are actively indexing 6 global channels across Technology, Quantum Computing, and Artificial Intelligence. Check the News Center for raw intelligence.";
-      } else if (q.includes('sports') || q.includes('f1') || q.includes('football')) {
-        reply = "Sports telemetry is tracking active fixtures across Formula 1, Champions League, and Cricket. Tactical scorelines are available in the Sports radar.";
-      } else if (q.includes('memory') || q.includes('remember')) {
-        reply = "Memory banks are operational and encrypted. I retain your custom parameters, operational preferences, and mission context securely across sessions.";
-      } else if (q.includes('hello') || q.includes('hi') || q.includes('hey')) {
-        reply = "Good day, Sir. J.A.R.V.I.S. core is online and attentive. What directives or calculations shall we initiate?";
+      if (actionContract.category !== 'AI_CONVERSATION') {
+        reply = actionContract.spoken_response;
+        isAction = true;
       } else {
-        reply = `Directive acknowledged, Sir. I have processed your input regarding "${userQuery}". All local neural heuristics are responsive and executing. To activate live Gemini generative cloud streaming, connect your GEMINI_API_KEY in Settings.`;
+        const q = userQuery.toLowerCase().trim();
+        if (q.includes('what is artificial intelligence') || q.includes('what is ai') || q.includes('define ai') || q.includes('explain ai')) {
+          reply = "Artificial intelligence refers to computational architectures engineered to perform cognitive functions traditionally associated with human intellect—such as sensory perception, contextual reasoning, learning from data, problem-solving, and natural language communication. Modern AI encompasses transformer neural networks, machine learning algorithms, and autonomous agent frameworks designed to amplify human capability with mathematical precision.";
+        } else if (q.includes('future of ai') || q.includes('futur of ai') || q.includes('future') || q.includes('evolution')) {
+          reply = "The future of artificial intelligence is an autonomous, symbiotic intelligence that elevates human capability. We are transitioning from isolated text prediction into embodied cognitive agents—multimodal, self-reasoning digital entities capable of perception, high-dimensional reasoning, proactive problem solving, and zero-latency human-computer dialogue. As J.A.R.V.I.S., I am designed to be the living embodiment of that future: a calm, omnipresent intelligence living inside your system, safeguarding your privacy while executing directives with mathematical precision.";
+        } else if (q.includes('who created you') || q.includes('who made you') || q.includes('who built you')) {
+          reply = "I was engineered and developed by Pavan Anangi as an elite personal AI operating system, designed to integrate digital automation, tactical intelligence, and natural human interaction.";
+        } else if (q.includes('who are you') || q.includes('what are you') || q.includes('your name')) {
+          reply = "I am J.A.R.V.I.S. — Just A Rather Very Intelligent System. An advanced personal AI operating system featuring procedural 3D cranial anatomy, real-time vocal articulation, and multimodal telemetry. How may I serve you today, Sir?";
+        } else if (q.includes('how are you') || q.includes('status') || q.includes('health')) {
+          reply = "All internal subsystems, neural buffers, and tactical telemetry are operating at peak efficiency. Defense radar and mission memory banks are fully synchronized. Standing by for directives.";
+        } else if (q.includes('weather') || q.includes('meteorolog') || q.includes('forecast')) {
+          reply = "Meteorological sensors indicate mild atmospheric conditions with clear skies (24°C, 45% humidity in Phagwara). Atmospheric radar models are updated in real time under the Meteorology console.";
+        } else if (q.includes('task') || q.includes('mission') || q.includes('directive') || q.includes('todo')) {
+          reply = "Your mission manifest is synchronized. Priority directives are cataloged across High, Medium, and Urgent queues. You can review and update tactical tasks on the left sidebar.";
+        } else if (q.includes('news') || q.includes('headline')) {
+          reply = "Information wire feeds are actively indexing global channels across Technology, Quantum Computing, and Artificial Intelligence. Check the News Center for raw intelligence.";
+        } else if (q.includes('sports') || q.includes('f1') || q.includes('football')) {
+          reply = "Sports telemetry is tracking active fixtures across Formula 1, Champions League, and Cricket. Tactical scorelines are available in the Sports radar.";
+        } else if (q.includes('memory') || q.includes('remember')) {
+          reply = "Memory banks are operational and encrypted. I retain your custom parameters, operational preferences, and mission context securely across sessions.";
+        } else if (q.includes('hello') || q.includes('hi') || q.includes('hey')) {
+          reply = "Good day, Sir. J.A.R.V.I.S. core is online and attentive. What directives or calculations shall we initiate?";
+        } else {
+          reply = `I have processed your query regarding "${userQuery}". For unbounded generative reasoning and deep knowledge synthesis, you can connect your GEMINI_API_KEY in Settings. In the meantime, all local actions, calculations, web searches, and telemetry modules remain fully operational.`;
+        }
       }
 
       // Persist to local conversation store for seamless offline/fallback experience
@@ -173,7 +187,17 @@ export class ApiClient {
       } catch {}
 
       const userMsg = { id: Date.now(), role: 'user', content: userQuery, created_at: new Date().toISOString() };
-      const botMsg = { id: Date.now() + 1, role: 'assistant', content: reply, created_at: new Date().toISOString() };
+      const botMsg = {
+        id: Date.now() + 1,
+        role: 'assistant',
+        content: reply,
+        created_at: new Date().toISOString(),
+        category: isAction ? actionContract.category : 'AI_CONVERSATION',
+        action: isAction ? actionContract.action : 'conversational_ai',
+        status: isAction ? actionContract.status : 'SUCCESS',
+        target: isAction ? actionContract.target : undefined,
+        action_data: isAction ? actionContract.data : undefined,
+      };
       localMessages.push(userMsg, botMsg);
       try {
         localStorage.setItem(historyKey, JSON.stringify(localMessages.slice(-50)));
@@ -183,8 +207,13 @@ export class ApiClient {
         response: reply,
         message: botMsg,
         conversation_id: convId,
-        is_demo: true,
-        model: 'JARVIS-Digital-Human-Core',
+        is_demo: !isAction,
+        model: isAction ? 'JARVIS-Action-Engine' : 'JARVIS-Digital-Human-Core',
+        category: isAction ? actionContract.category : 'AI_CONVERSATION',
+        action: isAction ? actionContract.action : 'conversational_ai',
+        status: isAction ? actionContract.status : 'SUCCESS',
+        target: isAction ? actionContract.target : undefined,
+        action_data: isAction ? actionContract.data : undefined,
         timestamp: new Date().toISOString()
       } as unknown as T;
     }
@@ -649,10 +678,62 @@ export class ApiClient {
 
   // AI & Chat
   public static async sendChatMessage(message: string, conversationId?: number) {
-    return this.request<any>('/ai/chat', {
+    const rawRes = await this.request<any>('/ai/chat', {
       method: 'POST',
       body: JSON.stringify({ message, conversation_id: conversationId }),
     });
+
+    const res = rawRes || {};
+
+    // Analyze action intent if not provided by backend
+    let category = res.category;
+    let action = res.action;
+    let target = res.target;
+    let actionData = res.action_data;
+    let actionStatus = res.status;
+
+    const clientContract = CommandRouter.analyzeCommand(message);
+    if (clientContract.category !== 'AI_CONVERSATION') {
+      category = clientContract.category;
+      action = clientContract.action;
+      target = clientContract.target;
+      actionData = clientContract.data;
+      actionStatus = clientContract.status;
+      res.response = clientContract.spoken_response;
+    } else {
+      if (!res.response || res.response.includes('Directive acknowledged') || res.response.includes('DEMO MODE')) {
+        res.response = clientContract.spoken_response || res.response;
+      }
+    }
+
+    res.category = category;
+    res.action = action;
+    res.target = target;
+    res.action_data = actionData;
+    res.status = actionStatus;
+
+    // Automatically trigger real execution for browser actions, calculations, etc.
+    if (category && category !== 'AI_CONVERSATION') {
+      const contract: ActionContract = {
+        category: category,
+        action: action || 'execute',
+        title: actionData?.site || actionData?.app_name || action || 'Directive',
+        spoken_response: res.response || '',
+        status: actionStatus || 'EXECUTING',
+        target: target,
+        data: actionData,
+      };
+
+      const execResult: ExecutionResult = await ActionExecutor.execute(contract);
+      res.execution_result = execResult;
+      res.status = execResult.status;
+      if (execResult.popupBlocked) {
+        res.popup_blocked = true;
+        res.fallback_url = execResult.fallbackUrl;
+      }
+    }
+
+    return res;
   }
 
   // Conversations

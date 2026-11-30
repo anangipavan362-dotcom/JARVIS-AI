@@ -67,6 +67,12 @@ export interface Message {
   role: 'user' | 'assistant' | 'system';
   content: string;
   created_at: string;
+  category?: string;
+  action?: string;
+  status?: string;
+  target?: string;
+  action_data?: Record<string, any>;
+  execution_result?: any;
 }
 
 export interface Conversation {
