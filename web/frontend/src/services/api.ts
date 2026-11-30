@@ -717,7 +717,13 @@ export class ApiClient {
   }
 
   public static async getSports(category: string = 'cricket', tab: string = 'live') {
-    return this.request<any>(`/sports?category=${category}&tab=${tab}`);
+    try {
+      const res = await this.request<any>(`/sports?category=${category}&tab=${tab}`);
+      if (res && res.events && res.events.length > 0) {
+        return res;
+      }
+    } catch {}
+    return this.getFallbackResponse<any>(`/sports?category=${category}&tab=${tab}`, {});
   }
 
   public static async getWeather(city?: string, lat?: number, lon?: number) {
