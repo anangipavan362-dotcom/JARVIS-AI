@@ -19,7 +19,7 @@ import { sound } from '../utils/sound';
 export const TasksPage: React.FC = () => {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'ALL' | 'PENDING' | 'COMPLETED'>('ALL');
+  const [filter, setFilter] = useState<'ALL' | 'PENDING' | 'IN_PROGRESS' | 'COMPLETED'>('ALL');
 
   // Form State
   const [title, setTitle] = useState('');
@@ -134,8 +134,9 @@ export const TasksPage: React.FC = () => {
   };
 
   const filteredTasks = tasks.filter((t) => {
-    if (filter === 'PENDING') return !t.completed;
-    if (filter === 'COMPLETED') return t.completed;
+    if (filter === 'PENDING') return !t.completed && (t.status === 'PENDING' || !t.status);
+    if (filter === 'IN_PROGRESS') return !t.completed && t.status === 'IN_PROGRESS';
+    if (filter === 'COMPLETED') return t.completed || t.status === 'COMPLETED';
     return true;
   });
 
@@ -154,7 +155,7 @@ export const TasksPage: React.FC = () => {
 
         {/* Filter Pills */}
         <div className="flex items-center gap-1.5 p-1 rounded bg-black/60 border border-white/10">
-          {(['ALL', 'PENDING', 'COMPLETED'] as const).map((f) => (
+          {(['ALL', 'PENDING', 'IN_PROGRESS', 'COMPLETED'] as const).map((f) => (
             <button
               key={f}
               onClick={() => {
@@ -167,7 +168,7 @@ export const TasksPage: React.FC = () => {
                   : 'text-gray-400 hover:text-white'
               }`}
             >
-              {f}
+              {f === 'IN_PROGRESS' ? 'IN PROGRESS' : f}
             </button>
           ))}
         </div>

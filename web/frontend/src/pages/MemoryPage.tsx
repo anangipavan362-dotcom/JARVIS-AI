@@ -96,7 +96,7 @@ export const MemoryPage: React.FC = () => {
       <div className="p-3.5 rounded bg-white/5 border border-white/10 flex items-start gap-3 text-xs font-mono text-white">
         <ShieldAlert className="w-4 h-4 text-white shrink-0 mt-0.5" />
         <p>
-          PRIVACY DIRECTIVE: J.A.R.V.I.S. only commits memory facts via explicit user instruction. No sensitive credentials or credentials are stored silently. All records can be audited, edited, or purged at any time.
+          PRIVACY DIRECTIVE: J.A.R.V.I.S. only commits memory facts via explicit user instruction. No sensitive passwords or API keys are stored silently. All records can be audited, edited, or purged at any time.
         </p>
       </div>
 
@@ -216,7 +216,7 @@ export const MemoryPage: React.FC = () => {
                   </div>
 
                   <div className="flex items-center justify-between pt-3 mt-3 border-t border-white/10 text-[10px] font-mono text-gray-400">
-                    <span>Stored: {new Date(m.created_at).toLocaleDateString()}</span>
+                    <span>Stored: {m.created_at ? new Date(m.created_at).toLocaleDateString() : new Date().toLocaleDateString()}</span>
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => handleStartEdit(m)}

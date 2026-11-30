@@ -93,6 +93,12 @@ export const HUD: React.FC<HUDProps> = ({
         {/* Right: Live Telemetry Stats Ribbon (Monochrome Glass Pills) */}
         <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 text-xs font-mono">
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-gray-200">
+            <Shield className="w-3.5 h-3.5 text-white" />
+            <span className="text-[10px] text-gray-400">QUANTUM STATUS</span>
+            <span className="font-bold text-white">ZERO-TRUST</span>
+          </div>
+
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-gray-200">
             <Cpu className="w-3.5 h-3.5 text-white" />
             <span className="text-[10px] text-gray-400">CPU</span>
             <span className="font-bold text-white">{telemetry.cpu}%</span>

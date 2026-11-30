@@ -91,6 +91,7 @@ export interface Task {
   due_date?: string;
   category: string;
   completed: boolean;
+  status?: string;
   created_at: string;
 }
 

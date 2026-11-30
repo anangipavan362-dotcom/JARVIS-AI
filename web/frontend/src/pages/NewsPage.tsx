@@ -27,8 +27,9 @@ export const NewsPage: React.FC = () => {
     setLoading(true);
     try {
       const res = await ApiClient.getNews(cat, q);
-      setArticles(res.articles || []);
-      setIsDemo(res.is_demo);
+      const list = Array.isArray(res) ? res : (res?.articles || []);
+      setArticles(list);
+      setIsDemo(res?.is_demo || false);
     } catch {
     } finally {
       setLoading(false);

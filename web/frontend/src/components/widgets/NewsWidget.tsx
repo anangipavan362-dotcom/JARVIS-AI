@@ -14,7 +14,8 @@ export const NewsWidget: React.FC = () => {
     const fetchNews = async () => {
       try {
         const data = await ApiClient.getNews('technology');
-        setArticles(data.articles?.slice(0, 3) || []);
+        const list = Array.isArray(data) ? data : (data?.articles || []);
+        setArticles(list.slice(0, 3));
       } catch {
       } finally {
         setLoading(false);
