@@ -30,6 +30,16 @@ class AIService:
         """
         msg = user_message.lower().strip()
 
+        # Check for future of AI inquiries
+        if any(w in msg for w in ["future of ai", "futur of ai", "future", "evolution of ai"]):
+            return (
+                "The future of artificial intelligence is an autonomous, symbiotic intelligence that elevates human capability. "
+                "We are transitioning from isolated text prediction into embodied cognitive agents—multimodal, self-reasoning "
+                "digital entities capable of perception, high-dimensional reasoning, proactive problem solving, and zero-latency "
+                "human-computer dialogue. As J.A.R.V.I.S., I am designed to be the living embodiment of that future: a calm, omnipresent "
+                "intelligence living inside your system, safeguarding your privacy while executing directives with mathematical precision."
+            )
+
         # Check for identity questions
         if any(w in msg for w in ["who are you", "what are you", "what is your name"]):
             return "I am J.A.R.V.I.S. — Just A Rather Very Intelligent System. Operating in Demo Mode. How may I be of assistance today, Sir?"

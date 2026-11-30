@@ -54,6 +54,7 @@ import { ParticleField } from '../components/3d/ParticleField';
 import { BootSequence } from '../components/common/BootSequence';
 import { ImageWithFallback } from '../components/common/ImageWithFallback';
 import { sound } from '../utils/sound';
+import { ApiClient } from '../services/api';
 
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
@@ -66,7 +67,8 @@ export const LandingPage: React.FC = () => {
   const [isMobile, setIsMobile] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [promptTab, setPromptTab] = useState<'chat' | 'workflow' | 'analysis' | 'sensors'>('chat');
-  const [promptInput, setPromptInput] = useState("Hey JARVIS, run diagnostic on orbital sensors and prepare daily situation briefing");
+  const [promptInput, setPromptInput] = useState("Hey JARVIS, what is the future of AI and how do you evolve?");
+  const [promptResponse, setPromptResponse] = useState("The future of artificial intelligence is an autonomous, symbiotic intelligence that elevates human capability. We are transitioning from isolated text prediction into embodied cognitive agents—multimodal, self-reasoning digital entities capable of perception, high-dimensional reasoning, proactive problem solving, and zero-latency human-computer dialogue. As J.A.R.V.I.S., I am designed to be the living embodiment of that future: a calm, omnipresent intelligence living inside your system, safeguarding your privacy while executing directives with mathematical precision.");
   const [isPromptExecuting, setIsPromptExecuting] = useState(false);
   const [promptExecuted, setPromptExecuted] = useState(true);
   const [featureTab, setFeatureTab] = useState<'workflow' | 'analytics' | 'integration'>('workflow');
@@ -87,16 +89,28 @@ export const LandingPage: React.FC = () => {
     }, 600);
   };
 
-  const handleExecutePrompt = (e?: React.FormEvent) => {
+  const handleExecutePrompt = async (e?: React.FormEvent, customQuery?: string) => {
     e?.preventDefault();
-    if (!promptInput.trim() || isPromptExecuting) return;
+    const query = (customQuery || promptInput).trim();
+    if (!query || isPromptExecuting) return;
+    if (customQuery) setPromptInput(customQuery);
     setIsPromptExecuting(true);
     sound.playProcessing();
-    setTimeout(() => {
+    try {
+      const res = await ApiClient.sendChatMessage(query);
+      const reply =
+        res?.response ||
+        res?.message?.content ||
+        res?.content ||
+        "Directive acknowledged, Sir. All local neural heuristics are responsive and executing.";
+      setPromptResponse(reply);
       setIsPromptExecuting(false);
       setPromptExecuted(true);
       sound.playAccessGranted();
-    }, 700);
+    } catch {
+      setIsPromptExecuting(false);
+      setPromptExecuted(true);
+    }
   };
 
   useEffect(() => {
@@ -124,7 +138,7 @@ export const LandingPage: React.FC = () => {
     };
   }, []);
 
-  const handlePlayVoicePreview = () => {
+  const handlePlayVoicePreview = (customText?: string) => {
     sound.playClick();
     if (isAudioPlaying) {
       setIsAudioPlaying(false);
@@ -136,8 +150,8 @@ export const LandingPage: React.FC = () => {
     sound.playAccessGranted();
 
     if ('speechSynthesis' in window) {
-      const text = "Good afternoon, Operative. All JARVIS cognitive and sensory subsystems are operating at peak fidelity. What directives shall we initiate?";
-      const utterance = new SpeechSynthesisUtterance(text);
+      const textToSpeak = typeof customText === 'string' ? customText : promptResponse;
+      const utterance = new SpeechSynthesisUtterance(textToSpeak);
       utterance.rate = 1.05;
       utterance.pitch = 0.95;
       utterance.onend = () => setIsAudioPlaying(false);
@@ -590,7 +604,7 @@ export const LandingPage: React.FC = () => {
                 <div className="flex items-center gap-2 justify-end">
                   <button
                     type="button"
-                    onClick={handlePlayVoicePreview}
+                    onClick={() => handlePlayVoicePreview(promptResponse)}
                     className="p-2.5 rounded-full glass-fusion border border-white/10 text-white hover:text-white hover:border-white/40 transition-colors"
                     title="Voice Input Simulation"
                   >
@@ -599,7 +613,7 @@ export const LandingPage: React.FC = () => {
                   <button
                     type="submit"
                     disabled={isPromptExecuting}
-                    className="px-5 py-2.5 rounded-full bg-gradient-to-r from-white to-gray-300 hover:from-white-300 hover:to-white-200 text-black font-hud font-black text-xs tracking-wider uppercase flex items-center gap-2 shadow-[0_0_20px_rgba(255, 255, 255, 0.4)] disabled:opacity-50 transition-all cursor-pointer"
+                    className="px-5 py-2.5 rounded-full bg-gradient-to-r from-white to-gray-300 hover:from-white hover:to-gray-200 text-black font-hud font-black text-xs tracking-wider uppercase flex items-center gap-2 shadow-[0_0_20px_rgba(255, 255, 255, 0.4)] disabled:opacity-50 transition-all cursor-pointer"
                   >
                     {isPromptExecuting ? (
                       <>
@@ -615,6 +629,28 @@ export const LandingPage: React.FC = () => {
                   </button>
                 </div>
               </form>
+
+              {/* Quick Prompt Directive Chips */}
+              <div className="flex flex-wrap items-center gap-2 mt-3 pt-2">
+                <span className="text-[10px] font-mono text-gray-500 uppercase tracking-widest">
+                  TRY DIRECTIVE:
+                </span>
+                {[
+                  { label: '🔮 The Future of AI', query: 'Hey JARVIS, what is the future of AI and how do you evolve?' },
+                  { label: '⚡ System Status', query: 'Hey JARVIS, run diagnostic on all defense nodes and memory buffers' },
+                  { label: '🌦️ Meteorological Radar', query: 'Hey JARVIS, show current meteorological telemetry and radar' },
+                  { label: '🛡️ Identity & Clearance', query: 'Hey JARVIS, who are you and what are your capabilities?' }
+                ].map((item, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => handleExecutePrompt(undefined, item.query)}
+                    className="px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 hover:border-white/30 text-[10px] font-mono text-gray-300 hover:text-white transition-all cursor-pointer"
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {/* Simulated Execution Response Output */}
@@ -655,13 +691,13 @@ export const LandingPage: React.FC = () => {
 
                 {/* Assistant Output Speech Bubble */}
                 <div className="p-3.5 rounded-xl bg-black/40 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="text-xs font-mono text-gray-200 leading-relaxed">
+                  <div className="text-xs font-mono text-gray-200 leading-relaxed flex-1 mr-2">
                     <span className="text-[10px] text-white font-bold block mb-0.5">J.A.R.V.I.S. VOCAL RESPONSE:</span>
-                    "Good afternoon, Operative. All orbital and terrestrial telemetry streams have been consolidated into your daily mission briefing. Subsystems are operating at peak fidelity. What directives shall we initiate?"
+                    "{promptResponse}"
                   </div>
                   <button
                     type="button"
-                    onClick={handlePlayVoicePreview}
+                    onClick={() => handlePlayVoicePreview(promptResponse)}
                     className="px-4 py-2 rounded-xl bg-white/5 border border-white/40 hover:border-white/60 text-xs font-hud text-white hover:text-white flex items-center justify-center gap-1.5 transition-all shadow-[0_0_12px_rgba(255, 255, 255, 0.25)] shrink-0 cursor-pointer"
                   >
                     <Volume2 className="w-3.5 h-3.5" />
@@ -987,7 +1023,7 @@ export const LandingPage: React.FC = () => {
                     ACOUSTIC VOCODER
                   </span>
                   <button
-                    onClick={handlePlayVoicePreview}
+                    onClick={() => handlePlayVoicePreview()}
                     className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/20 text-white hover:bg-white/10 text-[10px] font-mono transition-colors"
                   >
                     {isAudioPlaying ? 'STOP AUDIO' : 'PLAY AUDIO'}

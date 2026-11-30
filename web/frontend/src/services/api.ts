@@ -137,9 +137,54 @@ export class ApiClient {
           if (parsed.message) userQuery = parsed.message;
         }
       } catch {}
+
+      const q = userQuery.toLowerCase().trim();
+      let reply = '';
+
+      if (q.includes('future of ai') || q.includes('futur of ai') || q.includes('future') || q.includes('evolution')) {
+        reply = "The future of artificial intelligence is an autonomous, symbiotic intelligence that elevates human capability. We are transitioning from isolated text prediction into embodied cognitive agents—multimodal, self-reasoning digital entities capable of perception, high-dimensional reasoning, proactive problem solving, and zero-latency human-computer dialogue. As J.A.R.V.I.S., I am designed to be the living embodiment of that future: a calm, omnipresent intelligence living inside your system, safeguarding your privacy while executing directives with mathematical precision.";
+      } else if (q.includes('who are you') || q.includes('what are you') || q.includes('your name')) {
+        reply = "I am J.A.R.V.I.S. — Just A Rather Very Intelligent System. An advanced personal AI operating system featuring procedural 3D cranial anatomy, real-time vocal articulation, and multimodal telemetry. How may I serve you today, Sir?";
+      } else if (q.includes('how are you') || q.includes('status') || q.includes('health')) {
+        reply = "All internal subsystems, neural heuristics, and tactical interfaces are operating at peak efficiency (99.98% zero-trust uptime). Defense telemetry, weather radar, and mission memory banks are fully armed. Standing by for directives.";
+      } else if (q.includes('weather') || q.includes('meteorolog') || q.includes('forecast')) {
+        reply = "Meteorological sensors indicate mild atmospheric conditions with clear skies (24°C, 45% humidity, 12 km/h wind in Phagwara). Atmospheric radar models are updated in real time under the Meteorology console.";
+      } else if (q.includes('task') || q.includes('mission') || q.includes('directive') || q.includes('todo')) {
+        reply = "Your mission manifest is synchronized. Priority directives are cataloged across High, Medium, and Urgent queues. You can review and update tactical tasks on the left sidebar.";
+      } else if (q.includes('news') || q.includes('headline')) {
+        reply = "Information wire feeds are actively indexing 6 global channels across Technology, Quantum Computing, and Artificial Intelligence. Check the News Center for raw intelligence.";
+      } else if (q.includes('sports') || q.includes('f1') || q.includes('football')) {
+        reply = "Sports telemetry is tracking active fixtures across Formula 1, Champions League, and Cricket. Tactical scorelines are available in the Sports radar.";
+      } else if (q.includes('memory') || q.includes('remember')) {
+        reply = "Memory banks are operational and encrypted. I retain your custom parameters, operational preferences, and mission context securely across sessions.";
+      } else if (q.includes('hello') || q.includes('hi') || q.includes('hey')) {
+        reply = "Good day, Sir. J.A.R.V.I.S. core is online and attentive. What directives or calculations shall we initiate?";
+      } else {
+        reply = `Directive acknowledged, Sir. I have processed your input regarding "${userQuery}". All local neural heuristics are responsive and executing. To activate live Gemini generative cloud streaming, connect your GEMINI_API_KEY in Settings.`;
+      }
+
+      // Persist to local conversation store for seamless offline/fallback experience
+      const convId = 1;
+      const historyKey = `jarvis_local_convo_${convId}`;
+      let localMessages: any[] = [];
+      try {
+        const stored = localStorage.getItem(historyKey);
+        if (stored) localMessages = JSON.parse(stored);
+      } catch {}
+
+      const userMsg = { id: Date.now(), role: 'user', content: userQuery, created_at: new Date().toISOString() };
+      const botMsg = { id: Date.now() + 1, role: 'assistant', content: reply, created_at: new Date().toISOString() };
+      localMessages.push(userMsg, botMsg);
+      try {
+        localStorage.setItem(historyKey, JSON.stringify(localMessages.slice(-50)));
+      } catch {}
+
       return {
-        response: `Directive verified, Sir. Core is active. Response to "${userQuery}": All systems nominal. Telemetry, sensors, and quantum neural pipelines operating at 99.98% efficiency.`,
-        conversation_id: 1,
+        response: reply,
+        message: botMsg,
+        conversation_id: convId,
+        is_demo: true,
+        model: 'JARVIS-Digital-Human-Core',
         timestamp: new Date().toISOString()
       } as unknown as T;
     }
@@ -182,9 +227,39 @@ export class ApiClient {
       ] as unknown as T;
     }
 
+    if (endpoint.match(/\/conversations\/\d+/)) {
+      const convId = 1;
+      const historyKey = `jarvis_local_convo_${convId}`;
+      let localMessages: any[] = [];
+      try {
+        const stored = localStorage.getItem(historyKey);
+        if (stored) localMessages = JSON.parse(stored);
+      } catch {}
+
+      if (localMessages.length === 0) {
+        localMessages = [
+          {
+            id: 1,
+            role: 'assistant',
+            content: 'Good day, Operative. J.A.R.V.I.S. digital human intelligence is operational. Standing by for directives, calculations, or mission inquiries.',
+            created_at: new Date().toISOString()
+          }
+        ];
+      }
+
+      return {
+        id: convId,
+        user_id: 1,
+        title: 'Directive Master Session',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        messages: localMessages
+      } as unknown as T;
+    }
+
     if (endpoint.includes('/conversations')) {
       return [
-        { id: 1, title: 'Directive Master Session', updated_at: new Date().toISOString() }
+        { id: 1, title: 'Directive Master Session', updated_at: new Date().toISOString(), message_count: 2 }
       ] as unknown as T;
     }
 

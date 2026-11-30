@@ -137,25 +137,51 @@ export const ChatPage: React.FC = () => {
       created_at: new Date().toISOString(),
     };
 
+    const baseList = currentConvo?.messages ? [...currentConvo.messages, tempUserMsg] : [tempUserMsg];
     if (currentConvo) {
       setCurrentConvo({
         ...currentConvo,
-        messages: [...currentConvo.messages, tempUserMsg],
+        messages: baseList,
+      });
+    } else {
+      setCurrentConvo({
+        id: activeConvoId || 1,
+        title: 'Mission Consultation',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        messages: baseList,
       });
     }
 
     try {
       sound.playProcessing();
       const res = await ApiClient.sendChatMessage(userText, activeConvoId || undefined);
+      const botText =
+        res?.response ||
+        res?.message?.content ||
+        res?.content ||
+        'Directive acknowledged, Sir. Subsystems are executing.';
 
-      if (!activeConvoId) {
+      const botMsg: Message = {
+        id: Date.now() + 1,
+        conversation_id: res?.conversation_id || activeConvoId || 1,
+        role: 'assistant',
+        content: botText,
+        created_at: new Date().toISOString(),
+      };
+
+      if (!activeConvoId && res?.conversation_id) {
         setActiveConvoId(res.conversation_id);
-        await loadConversations();
       }
 
-      // Reload updated messages
-      const updated = await ApiClient.getConversation(res.conversation_id);
-      setCurrentConvo(updated);
+      setCurrentConvo((prev) => ({
+        id: res?.conversation_id || prev?.id || 1,
+        title: prev?.title || 'Mission Consultation',
+        created_at: prev?.created_at || new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        messages: [...baseList, botMsg],
+      }));
+
       await loadConversations();
     } catch (err: any) {
       sound.playAlert();

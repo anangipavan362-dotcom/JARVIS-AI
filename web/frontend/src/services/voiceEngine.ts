@@ -357,7 +357,11 @@ class VoiceEngine {
 
     try {
       const res = await ApiClient.sendChatMessage(command);
-      const answer = res.message.content || 'Directive processed, sir.';
+      const answer =
+        res?.response ||
+        res?.message?.content ||
+        res?.content ||
+        (typeof res === 'string' ? res : 'Directive processed, sir.');
       await this.speak(answer);
       return answer;
     } catch {
