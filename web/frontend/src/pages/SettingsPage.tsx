@@ -19,7 +19,16 @@ import { sound } from '../utils/sound';
 export const SettingsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'account' | 'ai' | 'voice' | 'appearance' | 'privacy' | 'notifications'>('account');
   const [settings, setSettings] = useState<UserSettings | null>(null);
-  const [sessions, setSessions] = useState<any[]>([]);
+  const [sessions, setSessions] = useState<any[]>([
+    {
+      id: 1,
+      device_info: 'Primary Tactical Command Node',
+      browser: 'Chrome / Neural Web Engine',
+      ip_address: '127.0.0.1 (Localhost)',
+      last_active: new Date().toISOString(),
+      is_active: true
+    }
+  ]);
   const [saving, setSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
 
@@ -30,8 +39,12 @@ export const SettingsPage: React.FC = () => {
           ApiClient.getUserSettings(),
           ApiClient.getSessions(),
         ]);
-        setSettings(config);
-        setSessions(sessionList);
+        if (config && typeof config === 'object') {
+          setSettings(config);
+        }
+        if (Array.isArray(sessionList)) {
+          setSessions(sessionList);
+        }
       } catch {}
     };
     fetchConfig();
@@ -58,7 +71,9 @@ export const SettingsPage: React.FC = () => {
     try {
       await ApiClient.revokeOtherSessions();
       const updated = await ApiClient.getSessions();
-      setSessions(updated);
+      if (Array.isArray(updated)) {
+        setSessions(updated);
+      }
     } catch {}
   };
 
@@ -100,6 +115,7 @@ export const SettingsPage: React.FC = () => {
           return (
             <button
               key={tab.id}
+              id={tab.id}
               onClick={() => {
                 sound.playClick();
                 setActiveTab(tab.id as any);
@@ -131,7 +147,7 @@ export const SettingsPage: React.FC = () => {
               </p>
 
               <div className="space-y-3">
-                {sessions.map((s, i) => (
+                {(Array.isArray(sessions) ? sessions : []).map((s, i) => (
                   <div
                     key={s.id || i}
                     className="p-3.5 rounded bg-black/50 border border-white/10 flex items-center justify-between text-xs font-mono"

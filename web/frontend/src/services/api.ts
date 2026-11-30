@@ -579,6 +579,40 @@ export class ApiClient {
       ] as unknown as T;
     }
 
+    if (endpoint.includes('/auth/sessions')) {
+      return [
+        {
+          id: 1,
+          device_info: 'Tactical Command Node',
+          browser: 'Chrome / Neural Web Engine',
+          ip_address: '127.0.0.1 (Local Quantum Node)',
+          last_active: new Date().toISOString(),
+          is_active: true
+        }
+      ] as unknown as T;
+    }
+
+    if (endpoint.includes('/profile/settings')) {
+      let savedSettings: any = {};
+      try {
+        const raw = localStorage.getItem('jarvis_user_settings');
+        if (raw) savedSettings = JSON.parse(raw);
+      } catch {}
+      const currentTheme = localStorage.getItem('jarvis_theme') || 'stark_holographic';
+      return {
+        ai_personality: 'jarvis',
+        voice_speed: 1.0,
+        voice_volume: 1.0,
+        glow_intensity: 'high',
+        history_retention: true,
+        notify_news: true,
+        notify_sports: true,
+        notify_tasks: true,
+        ...savedSettings,
+        theme: savedSettings.theme || currentTheme
+      } as unknown as T;
+    }
+
     return {} as T;
   }
 
@@ -849,6 +883,13 @@ export class ApiClient {
   }
 
   public static async updateUserSettings(data: any) {
+    try {
+      const existing = JSON.parse(localStorage.getItem('jarvis_user_settings') || '{}');
+      localStorage.setItem('jarvis_user_settings', JSON.stringify({ ...existing, ...data }));
+      if (data.theme) {
+        localStorage.setItem('jarvis_theme', data.theme);
+      }
+    } catch {}
     return this.request<any>('/profile/settings', { method: 'PUT', body: JSON.stringify(data) });
   }
 

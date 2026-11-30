@@ -67,15 +67,16 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     const fetchRemoteSettings = async () => {
       try {
+        const localTheme = localStorage.getItem('jarvis_theme');
         const settings = await ApiClient.getUserSettings();
-        if (settings?.theme && THEMES[settings.theme] && settings.theme !== activeThemeId) {
+        if (!localTheme && settings?.theme && THEMES[settings.theme] && settings.theme !== activeThemeId) {
           setActiveThemeId(settings.theme);
           localStorage.setItem('jarvis_theme', settings.theme);
         }
       } catch {}
     };
     fetchRemoteSettings();
-  }, []);
+  }, [activeThemeId]);
 
   const setPreview = useCallback((themeId: string | null) => {
     if (!themeId) {
