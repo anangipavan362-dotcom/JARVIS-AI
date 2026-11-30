@@ -112,10 +112,11 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="hidden md:flex items-center">
         <button
           onClick={onOpenCommandPalette}
-          className="flex items-center gap-3 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-mono text-gray-400 hover:border-white/30 hover:text-white transition-all shadow-[0_0_15px_rgba(0,0,0,0.6)] cursor-pointer"
+          className="flex items-center gap-3 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-mono text-gray-400 hover:border-white/30 hover:text-white transition-all shadow-[0_0_15px_rgba(0,0,0,0.6)] cursor-pointer whitespace-nowrap"
         >
           <Search className="w-3.5 h-3.5 text-white" />
-          <span>Execute Command or Directive...</span>
+          <span className="hidden xl:inline">Execute Command or Directive...</span>
+          <span className="xl:hidden">Execute Directive...</span>
           <kbd className="px-2 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10px] text-white font-mono">
             Ctrl + K
           </kbd>

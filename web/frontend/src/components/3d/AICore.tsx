@@ -30,7 +30,10 @@ export const AICore: React.FC<AICoreProps> = ({
       className={`relative flex flex-col items-center justify-center select-none overflow-hidden ${
         interactive ? 'cursor-pointer' : ''
       } ${className}`}
-      style={{ width: size, height: typeof size === 'number' ? size : '380px' }}
+      style={{
+        width: typeof size === 'number' ? `${size}px` : size,
+        height: typeof size === 'number' ? `${size}px` : size,
+      }}
       onClick={() => {
         if (interactive) {
           sound.playClick();

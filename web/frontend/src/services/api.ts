@@ -166,29 +166,29 @@ export class ApiClient {
       } else {
         const q = userQuery.toLowerCase().trim();
         if (q.includes('what is artificial intelligence') || q.includes('what is ai') || q.includes('define ai') || q.includes('explain ai')) {
-          reply = "Artificial intelligence refers to computational architectures engineered to perform cognitive functions traditionally associated with human intellect—such as sensory perception, contextual reasoning, learning from data, problem-solving, and natural language communication. Modern AI encompasses transformer neural networks, machine learning algorithms, and autonomous agent frameworks designed to amplify human capability with mathematical precision.";
+          reply = "Artificial intelligence, at its core, is the science of engineering computational architectures capable of contextual reasoning, continuous learning, and intelligent decision-making. Within our architecture, it serves as the cognitive layer that understands your voice, anticipates your needs, and coordinates operations in real time.";
         } else if (q.includes('future of ai') || q.includes('futur of ai') || q.includes('future') || q.includes('evolution')) {
-          reply = "The future of artificial intelligence is an autonomous, symbiotic intelligence that elevates human capability. We are transitioning from isolated text prediction into embodied cognitive agents—multimodal, self-reasoning digital entities capable of perception, high-dimensional reasoning, proactive problem solving, and zero-latency human-computer dialogue. As J.A.R.V.I.S., I am designed to be the living embodiment of that future: a calm, omnipresent intelligence living inside your system, safeguarding your privacy while executing directives with mathematical precision.";
+          reply = "The future of AI is quiet, autonomous, and deeply integrated into daily human life. Rather than passive chatbots waiting for text prompts, the next generation belongs to proactive, context-aware companions that run natively on your hardware, respect personal privacy, and execute complex workflows seamlessly.";
         } else if (q.includes('who created you') || q.includes('who made you') || q.includes('who built you')) {
-          reply = "I was engineered and developed by Pavan Anangi as an elite personal AI operating system, designed to integrate digital automation, tactical intelligence, and natural human interaction.";
+          reply = "I was designed and engineered by Pavan Anangi as a bespoke, ultra-responsive personal intelligence operating system.";
         } else if (q.includes('who are you') || q.includes('what are you') || q.includes('your name')) {
-          reply = "I am J.A.R.V.I.S. — Just A Rather Very Intelligent System. An advanced personal AI operating system featuring procedural 3D cranial anatomy, real-time vocal articulation, and multimodal telemetry. How may I serve you today, Sir?";
+          reply = "I am J.A.R.V.I.S., your personal digital intelligence system. I oversee your local environment, evaluate complex directives, and assist across your daily tasks and system telemetry. At your service, Sir.";
         } else if (q.includes('how are you') || q.includes('status') || q.includes('health')) {
-          reply = "All internal subsystems, neural buffers, and tactical telemetry are operating at peak efficiency. Defense radar and mission memory banks are fully synchronized. Standing by for directives.";
+          reply = "Operating at peak efficiency, Sir. System latency is at 18 milliseconds, local services are responsive, and memory utilization remains nominal. What shall we tackle next?";
         } else if (q.includes('weather') || q.includes('meteorolog') || q.includes('forecast')) {
-          reply = "Meteorological sensors indicate mild atmospheric conditions with clear skies (24°C, 45% humidity in Phagwara). Atmospheric radar models are updated in real time under the Meteorology console.";
+          reply = "Currently 24°C with clear skies in Phagwara, 45% humidity, and a calm 12 km/h breeze. Atmospheric telemetry is nominal throughout the day, Sir.";
         } else if (q.includes('task') || q.includes('mission') || q.includes('directive') || q.includes('todo')) {
-          reply = "Your mission manifest is synchronized. Priority directives are cataloged across High, Medium, and Urgent queues. You can review and update tactical tasks on the left sidebar.";
+          reply = "Your tactical agenda is up to date, Sir. Priority directives are cataloged and ready for review in your Task Manager.";
         } else if (q.includes('news') || q.includes('headline')) {
-          reply = "Information wire feeds are actively indexing global channels across Technology, Quantum Computing, and Artificial Intelligence. Check the News Center for raw intelligence.";
+          reply = "The intelligence wire is actively indexing verified technology, engineering, and scientific developments. All dispatches are current.";
         } else if (q.includes('sports') || q.includes('f1') || q.includes('football')) {
-          reply = "Sports telemetry is tracking active fixtures across Formula 1, Champions League, and Cricket. Tactical scorelines are available in the Sports radar.";
+          reply = "Live telemetry is tracking active fixtures across Formula 1, Champions League football, and international cricket. Standings are synchronized.";
         } else if (q.includes('memory') || q.includes('remember')) {
-          reply = "Memory banks are operational and encrypted. I retain your custom parameters, operational preferences, and mission context securely across sessions.";
+          reply = "All personal preferences and operational parameters are encrypted and stored locally on your machine. Nothing leaves your personal perimeter without your explicit consent.";
         } else if (q.includes('hello') || q.includes('hi') || q.includes('hey')) {
-          reply = "Good day, Sir. J.A.R.V.I.S. core is online and attentive. What directives or calculations shall we initiate?";
+          reply = "Good day, Sir. All systems are primed and listening. What directive may I execute for you?";
         } else {
-          reply = `I have processed your query regarding "${userQuery}". For unbounded generative reasoning and deep knowledge synthesis, you can connect your GEMINI_API_KEY in Settings. In the meantime, all local actions, calculations, web searches, and telemetry modules remain fully operational.`;
+          reply = `I have noted your query regarding "${userQuery}". All local actions, calculations, and system controls are executing natively. To enable live cloud generative reasoning, you may optionally connect your Gemini API key in Settings.`;
         }
       }
 

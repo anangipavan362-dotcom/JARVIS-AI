@@ -8,8 +8,8 @@ interface HUDProps {
 }
 
 export const HUD: React.FC<HUDProps> = ({
-  title = 'J.A.R.V.I.S. AI COMMAND SYSTEM',
-  subtext = 'ALL SUBSYSTEMS NOMINAL // DIGITAL HUMAN INTELLIGENCE ACTIVE',
+  title = 'J.A.R.V.I.S. COMMAND INTERFACE',
+  subtext = 'ALL SUBSYSTEMS NOMINAL // ZERO-TRUST PERSONAL RUNTIME ACTIVE',
 }) => {
   const [timeStr, setTimeStr] = useState<string>('');
   const [telemetry, setTelemetry] = useState<{

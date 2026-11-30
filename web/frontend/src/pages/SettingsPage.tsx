@@ -190,10 +190,10 @@ export const SettingsPage: React.FC = () => {
           <div className="space-y-6">
             <div>
               <h3 className="text-sm font-hud font-bold text-white uppercase tracking-wider mb-2">
-                NEURAL PERSONALITY & MODEL MATRIX
+                COGNITIVE ARCHITECTURE & PERSONALITY
               </h3>
               <p className="text-xs font-mono text-gray-400 mb-4">
-                Configure neural cognitive tone and response depth.
+                Configure voice demeanor, response length, and conversational tone.
               </p>
             </div>
 
@@ -339,7 +339,7 @@ export const SettingsPage: React.FC = () => {
                     className="w-full px-3 py-2 bg-black/60 border border-white/10 rounded text-white focus:outline-none"
                   >
                     <option value="standard">Full Dynamic Float</option>
-                    <option value="reduced">Reduced Motion (HP Victus / Low GPU)</option>
+                    <option value="reduced">Reduced Motion (Energy Saving / Low GPU)</option>
                   </select>
                 </div>
 
@@ -385,7 +385,7 @@ export const SettingsPage: React.FC = () => {
               PRIVACY & DATA RETENTION
             </h3>
             <p className="text-gray-400 mb-4">
-              Control storage policies for mission dialogues and telemetry.
+              Control local storage and encrypted history retention policies.
             </p>
 
             <label className="flex items-center gap-3 cursor-pointer">
@@ -395,7 +395,7 @@ export const SettingsPage: React.FC = () => {
                 onChange={(e) => handleUpdate({ history_retention: e.target.checked })}
                 className="w-4 h-4 accent-white"
               />
-              <span className="text-white">RETAIN CONSULTATION HISTORY IN DATABASE</span>
+              <span className="text-white">Retain Conversation History Locally</span>
             </label>
           </div>
         )}
@@ -404,7 +404,7 @@ export const SettingsPage: React.FC = () => {
         {activeTab === 'notifications' && settings && (
           <div className="space-y-4 text-xs font-mono">
             <h3 className="text-sm font-hud font-bold text-white uppercase tracking-wider mb-2">
-              DISPATCH NOTIFICATION PREFERENCES
+              NOTIFICATION PREFERENCES
             </h3>
 
             <div className="space-y-2">
@@ -415,7 +415,7 @@ export const SettingsPage: React.FC = () => {
                   onChange={(e) => handleUpdate({ notify_news: e.target.checked })}
                   className="w-4 h-4 accent-white"
                 />
-                <span className="text-white">BREAKING INTELLIGENCE DISPATCHES</span>
+                <span className="text-white">News & Intelligence Updates</span>
               </label>
 
               <label className="flex items-center gap-3 cursor-pointer">
@@ -425,7 +425,7 @@ export const SettingsPage: React.FC = () => {
                   onChange={(e) => handleUpdate({ notify_sports: e.target.checked })}
                   className="w-4 h-4 accent-white"
                 />
-                <span className="text-white">LIVE SPORTS FIXTURES & UPDATES</span>
+                <span className="text-white">Live Sports Telemetry & Scores</span>
               </label>
 
               <label className="flex items-center gap-3 cursor-pointer">
@@ -435,7 +435,7 @@ export const SettingsPage: React.FC = () => {
                   onChange={(e) => handleUpdate({ notify_tasks: e.target.checked })}
                   className="w-4 h-4 accent-white"
                 />
-                <span className="text-white">MISSION TASK REMINDERS</span>
+                <span className="text-white">Task & Agenda Notifications</span>
               </label>
             </div>
           </div>

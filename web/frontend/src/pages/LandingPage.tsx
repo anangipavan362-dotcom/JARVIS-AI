@@ -234,21 +234,20 @@ export const LandingPage: React.FC = () => {
             </div>
             <div>
               <span className="font-hud font-black text-sm tracking-wider text-white group-hover:text-white transition-colors">
-                JARVIS
+                J.A.R.V.I.S.
               </span>
               <span className="hidden sm:inline-block ml-2 text-[9px] font-mono text-gray-400 tracking-widest px-1.5 py-0.5 rounded bg-white/5 border border-white/10">
-                AGENCY // V2.5
+                PERSONAL OS // V2.5
               </span>
             </div>
           </div>
 
           <div className="hidden lg:flex items-center gap-6 text-xs font-mono tracking-wider text-gray-300">
-            <a href="#services" className="hover:text-white transition-colors">SERVICES</a>
-            <a href="#showcase" className="hover:text-white transition-colors">SHOWCASE</a>
-            <a href="#process" className="hover:text-white transition-colors">PROCESS</a>
-            <a href="#agents" className="hover:text-white transition-colors">AGENTS</a>
-            <a href="#pricing" className="hover:text-white transition-colors">PRICING</a>
-            <a href="#contact" className="hover:text-white transition-colors">CONTACT</a>
+            <a href="#hero" className="hover:text-white transition-colors">CORE OS</a>
+            <a href="#showcase" className="hover:text-white transition-colors">3D AVATAR</a>
+            <a href="#features-tabs" className="hover:text-white transition-colors">CAPABILITIES</a>
+            <a href="#process" className="hover:text-white transition-colors">PIPELINE</a>
+            <a href="#security" className="hover:text-white transition-colors">SECURITY</a>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
@@ -259,16 +258,18 @@ export const LandingPage: React.FC = () => {
               }}
               className="hidden sm:inline-block px-3.5 py-1.5 rounded-full text-xs font-hud font-bold tracking-wider text-gray-300 hover:text-white border border-white/10 hover:border-white/20 hover:bg-white/[0.04] transition-all cursor-pointer"
             >
-              SIGN IN
+              ADMIN LOGIN
             </button>
-            <a
-              href="#contact"
-              onClick={() => sound.playClick()}
+            <button
+              onClick={() => {
+                sound.playClick();
+                navigate('/dashboard');
+              }}
               className="px-4 py-1.5 rounded-full text-xs font-hud font-black tracking-wider text-black bg-gradient-to-r from-white to-gray-300 hover:from-white-300 hover:to-white-200 shadow-[0_0_20px_rgba(255, 255, 255, 0.4)] hover:shadow-[0_0_25px_rgba(255, 255, 255, 0.6)] transition-all cursor-pointer flex items-center gap-1.5"
             >
-              <span>LET'S TALK!</span>
+              <span>ENTER COCKPIT</span>
               <ArrowRight className="w-3.5 h-3.5 stroke-[3]" />
-            </a>
+            </button>
             {/* Mobile Hamburger Button */}
             <button
               onClick={() => {
@@ -311,42 +312,42 @@ export const LandingPage: React.FC = () => {
                 onClick={() => setMobileMenuOpen(false)}
                 className="p-3 rounded-xl glass-pill hover:bg-white/10 text-gray-200 hover:text-white transition-colors"
               >
-                Services (/01)
+                Architecture (/01)
               </a>
               <a
                 href="#showcase"
                 onClick={() => setMobileMenuOpen(false)}
                 className="p-3 rounded-xl glass-pill hover:bg-white/10 text-gray-200 hover:text-white transition-colors"
               >
-                Showcase (/02)
+                Capabilities (/02)
               </a>
               <a
-                href="#process"
+                href="#action-engine"
                 onClick={() => setMobileMenuOpen(false)}
                 className="p-3 rounded-xl glass-pill hover:bg-white/10 text-gray-200 hover:text-white transition-colors"
               >
-                Process (/03)
+                Action Engine (/05)
               </a>
               <a
                 href="#agents"
                 onClick={() => setMobileMenuOpen(false)}
                 className="p-3 rounded-xl glass-pill hover:bg-white/10 text-gray-200 hover:text-white transition-colors"
               >
-                Core Agents (/04)
+                Subsystems (/04)
               </a>
               <a
-                href="#pricing"
+                href="#topology"
                 onClick={() => setMobileMenuOpen(false)}
                 className="p-3 rounded-xl glass-pill hover:bg-white/10 text-gray-200 hover:text-white transition-colors"
               >
-                Pricing Plans
+                System Topology (/07)
               </a>
               <a
-                href="#contact"
+                href="#clearance"
                 onClick={() => setMobileMenuOpen(false)}
                 className="p-3 rounded-xl glass-pill hover:bg-white/10 text-gray-200 hover:text-white transition-colors"
               >
-                Let's Talk!
+                Operative Clearance (/08)
               </a>
               <button
                 onClick={() => {
@@ -398,15 +399,15 @@ export const LandingPage: React.FC = () => {
         <div className="relative z-10 max-w-5xl mx-auto px-4 text-center mt-6">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-pill border border-white/10 text-white text-xs font-mono tracking-widest uppercase mb-6 shadow-[0_0_20px_rgba(255, 255, 255, 0.15)]">
             <span className="w-2 h-2 rounded-full bg-white animate-ping" />
-            <span>© WE BUILD AUTONOMOUS INTELLIGENCE WITH INTENTION, CLARITY AND CARE</span>
+            <span>J.A.R.V.I.S. // DIGITAL INTELLIGENCE & PERSONAL OPERATING SYSTEM</span>
           </div>
 
           <h1 className="text-5xl sm:text-7xl lg:text-8xl font-hud font-black tracking-tight text-white uppercase drop-shadow-[0_0_40px_rgba(255, 255, 255, 0.3)]">
-            Create, <span className="font-serif italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-300 lowercase text-6xl sm:text-8xl lg:text-9xl">Impactful</span> Intelligence.
+            Sovereign, <span className="font-serif italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-300 lowercase text-6xl sm:text-8xl lg:text-9xl">Personal</span> Intelligence.
           </h1>
 
           <p className="mt-4 text-base sm:text-xl font-hud tracking-wide text-white/90 font-medium">
-            "We craft autonomous digital systems that perform exceptionally."
+            "Bespoke digital cognition living directly inside your hardware."
           </p>
 
           <p className="mt-4 max-w-2xl mx-auto text-xs sm:text-sm font-mono text-gray-400 leading-relaxed">
@@ -441,7 +442,7 @@ export const LandingPage: React.FC = () => {
               onClick={() => sound.playClick()}
               className="px-6 py-3.5 rounded-full glass-fusion border border-white/10 hover:border-white/20 text-gray-300 hover:text-white font-hud font-bold text-sm tracking-wider uppercase transition-all flex items-center gap-2 hover:bg-white/[0.05]"
             >
-              <span>Explore Services</span>
+              <span>System Architecture</span>
               <ChevronDown className="w-4 h-4 text-gray-200" />
             </a>
           </div>
@@ -841,10 +842,10 @@ export const LandingPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Social Proof Ticker */}
+          {/* Architecture Telemetry Ribbon */}
           <div className="mt-8 text-center space-y-3">
             <p className="text-[11px] font-mono text-gray-400 uppercase tracking-widest">
-              Trusted by 150,000+ operatives, engineers & teams worldwide
+              Zero-Dependency Open Telemetry • Sovereign Runtime Infrastructure
             </p>
             <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-10 opacity-60 text-xs font-hud font-bold text-gray-300 tracking-wider">
               <span className="hover:text-white hover:opacity-100 transition-colors">GOOGLE CLOUD RUN</span>
@@ -858,20 +859,20 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. WHAT WE DO // TACTICAL SERVICES (AGENCY /01 - /04) */}
+      {/* 2. CORE CAPABILITIES (01 - 04) */}
       <section id="services" className="py-24 relative border-t border-white/5">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
             <div>
               <span className="text-xs font-mono font-bold text-gray-200 tracking-widest uppercase px-3 py-1 rounded-full glass-pill border border-white/10">
-                (01) // WHAT WE DO
+                (01) // SYSTEM ARCHITECTURE
               </span>
               <h2 className="text-3xl sm:text-5xl font-hud font-bold text-white mt-4 uppercase">
-                Our Core <span className="font-serif italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-300 lowercase text-4xl sm:text-6xl">Intelligence</span> Services
+                Core <span className="font-serif italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-300 lowercase text-4xl sm:text-6xl">Intelligence</span> Subsystems
               </h2>
             </div>
             <p className="max-w-md text-xs sm:text-sm font-mono text-gray-400 leading-relaxed">
-              We craft autonomous digital systems from concept to live deployment — blending neural reasoning, sensory telemetry, and real-time speech into one cohesive command cockpit.
+              Engineered as an autonomous personal intelligence operating system — unifying 3D procedural WebGL cranial tracking, local action execution, and zero-trust cryptographic defense.
             </p>
           </div>
 
@@ -962,18 +963,18 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 3. FEATURED SHOWCASES & WORKFORCE */}
+      {/* 3. CAPABILITIES SHOWCASE */}
       <section id="showcase" className="py-24 relative border-t border-white/5">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16">
             <span className="text-xs font-mono font-bold text-gray-200 tracking-widest uppercase px-3 py-1 rounded-full glass-pill border border-white/10">
-              (02) // FEATURED SHOWCASES
+              (02) // CAPABILITIES SHOWCASE
             </span>
             <h2 className="text-3xl sm:text-5xl font-hud font-bold text-white mt-4 uppercase">
-              Build, scale and manage entire AI workforce
+              Autonomous Directive & Action Engine
             </h2>
             <p className="mt-3 text-sm font-mono text-gray-400">
-              One unified platform to orchestrate AI agents, analyze sensory streams, and automate complex workflows with zero friction.
+              One unified platform to orchestrate verified actions, analyze live sensory streams, and execute local hardware directives with zero friction.
             </p>
           </div>
 
@@ -1793,20 +1794,20 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 6. AI CORE LEADERSHIP & SUBSYSTEM AGENTS (AGENCY /04 TEAM) */}
+      {/* 6. SUBSYSTEM DAEMONS */}
       <section id="agents" className="py-24 relative border-t border-white/5">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
             <div>
               <span className="text-xs font-mono font-bold text-gray-200 tracking-widest uppercase px-3 py-1 rounded-full glass-pill border border-white/10">
-                (04) // CORE AGENTS
+                (04) // SUBSYSTEM DAEMONS
               </span>
               <h2 className="text-3xl sm:text-5xl font-hud font-bold text-white mt-4 uppercase">
-                Meet the <span className="font-serif italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-300 lowercase text-4xl sm:text-6xl">Subsystem</span> Operatives
+                Autonomous <span className="font-serif italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-300 lowercase text-4xl sm:text-6xl">Subsystem</span> Architecture
               </h2>
             </div>
             <p className="max-w-md text-xs sm:text-sm font-mono text-gray-400 leading-relaxed">
-              Autonomous specialized agents working in harmony across the JARVIS command nexus to execute complex directives.
+              Autonomous specialized micro-services operating continuously across the local JARVIS daemon to execute directives with sub-millisecond precision.
             </p>
           </div>
 
@@ -1814,29 +1815,29 @@ export const LandingPage: React.FC = () => {
             {[
               {
                 name: 'J.A.R.V.I.S. Core',
-                role: 'Chief Intelligence Officer',
-                focus: 'Cognitive reasoning & multi-turn dialogue via Google Gemini 2.5 Flash with fallback heuristics.',
-                badge: 'GEMINI 2.5 AI',
+                role: 'Cognitive Reasoning Kernel',
+                focus: 'Multi-turn conversational reasoning, natural intent classification, and adaptive local action execution.',
+                badge: 'COGNITIVE ENGINE',
                 icon: Bot
               },
               {
                 name: 'Radar Nexus',
-                role: 'Telemetry & Sensor Lead',
+                role: 'Sensory Telemetry Ingestor',
                 focus: 'Continuous atmospheric polling via Open-Meteo, 6 RSS categories, and live sports telemetry.',
                 badge: 'SENSORY GRID',
                 icon: CloudSun
               },
               {
                 name: 'Acoustic Vocoder',
-                role: 'Voice & Speech Lead',
+                role: 'Neural Acoustic Vocoder',
                 focus: 'Browser-native speech recognition and neural speech synthesis with 3D waveform matrices.',
-                badge: 'WEB SPEECH API',
+                badge: 'WEB AUDIO API',
                 icon: Mic
               },
               {
                 name: 'Security Vault',
-                role: 'Cryptographic Defense Lead',
-                focus: 'Zero-trust isolation, Argon2 password hashing, SHA-256 OTP verification, and JWT security.',
+                role: 'Cryptographic Defense Vault',
+                focus: 'Zero-trust process isolation, Argon2 password hashing, SHA-256 OTP verification, and JWT security.',
                 badge: 'ARGON2 & JWT',
                 icon: Shield
               }
@@ -1874,76 +1875,85 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 6. OPERATIVE SUCCESS STORIES & ENDORSEMENTS (AGENCY /06) */}
-      <section id="testimonials" className="py-24 relative border-t border-white/5">
+      {/* 5. REAL ACTION EXECUTION ENGINE */}
+      <section id="action-engine" className="py-24 relative border-t border-white/5 bg-[#030614]/70">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16">
             <span className="text-xs font-mono font-bold text-gray-200 tracking-widest uppercase px-3 py-1 rounded-full glass-pill border border-white/10">
-              (06) // ENDORSEMENTS
+              (05) // ACTION ENGINE
             </span>
             <h2 className="text-3xl sm:text-5xl font-hud font-bold text-white mt-4 uppercase">
-              Hear from the <span className="font-serif italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-300 lowercase text-4xl sm:text-6xl">Operatives</span> We've Empowered
+              Zero Fake Responses. <span className="font-serif italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-300 lowercase text-4xl sm:text-6xl">Real</span> Directive Execution.
             </h2>
             <p className="mt-3 text-sm font-mono text-gray-400">
-              Read how commanders and systems engineers use JARVIS to consolidate multi-channel intelligence, automate daily routines, and run secure operations.
+              Unlike generic chatbots that output canned acknowledgment cliches, J.A.R.V.I.S. parses intents into 10 deterministic categories and performs verified hardware and software actions.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
               {
-                name: 'Elena Rostova',
-                role: 'Lead Systems Architect',
-                org: 'Orbital Dynamics',
-                quote: 'JARVIS replaced 5 disjointed browser tabs for me. Having weather radar, tech RSS intelligence, and Gemini reasoning unified on one screen saves our engineering team hours every morning.',
-                stat: 'Saved 14 hrs/week'
+                category: 'BROWSER_ACTION',
+                prompt: 'Open YouTube',
+                action: 'Client-side window.open with fallback URL card',
+                result: 'https://www.youtube.com/',
+                badge: 'VERIFIED LINK',
+                latency: '4ms'
               },
               {
-                name: 'Marcus Vance',
-                role: 'Cybersecurity Analyst',
-                org: 'Vanguard Security',
-                quote: 'The zero-trust authentication and explicit private memory management gave us complete peace of mind. Truly production-grade architecture with zero data leakage.',
-                stat: '100% Zero-Trust Compliance'
+                category: 'CALCULATION',
+                prompt: 'Calculate 25 times 15',
+                action: 'Safe tokenized AST arithmetic parser (zero eval)',
+                result: '25 * 15 = 375',
+                badge: 'AST ENGINE',
+                latency: '1ms'
               },
               {
-                name: 'Dr. Aris Thorne',
-                role: 'AI Research Scientist',
-                org: 'Nexus Quantum Lab',
-                quote: 'The multi-vector search combining arXiv preprints and Google results directly through the JARVIS prompt HUD is nothing short of incredible. Essential for our research pipeline.',
-                stat: '3x Faster Literature Synthesis'
+                category: 'LOCAL_COMMAND',
+                prompt: 'What time is it?',
+                action: 'Local hardware system clock formatter',
+                result: 'The current local time is 11:28 PM, Sir.',
+                badge: 'SYSTEM CLOCK',
+                latency: '0ms'
               },
               {
-                name: 'Sarah Jenkins',
-                role: 'Operations Commander',
-                org: 'Aero Defense Systems',
-                quote: 'Voice synthesis feels astonishingly natural. I conduct morning status debriefs hands-free on my iPad while managing directives seamlessly across devices.',
-                stat: '100% Mobile & Desktop Parity'
+                category: 'LOCAL_COMMAND',
+                prompt: 'Open Notepad',
+                action: 'Native Windows desktop process spawner',
+                result: 'Spawning notepad.exe securely',
+                badge: 'DESKTOP BRIDGE',
+                latency: '12ms'
               }
-            ].map((t, idx) => (
+            ].map((cmd, idx) => (
               <div
                 key={idx}
-                className="glass-fusion p-6 rounded-2xl border border-white/10 hover:border-white/10 transition-all flex flex-col justify-between group"
+                className="glass-fusion p-6 rounded-2xl border border-white/10 hover:border-white/30 transition-all flex flex-col justify-between group"
               >
                 <div>
                   <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-1 text-yellow-400">
-                      {[...Array(5)].map((_, i) => (
-                        <Star key={i} className="w-3.5 h-3.5 fill-yellow-400" />
-                      ))}
-                    </div>
-                    <Quote className="w-5 h-5 text-gray-400" />
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 border border-white/10 text-white font-bold">
+                      {cmd.category}
+                    </span>
+                    <span className="text-[10px] font-mono text-gray-400">
+                      {cmd.latency}
+                    </span>
                   </div>
-                  <p className="text-xs font-mono text-gray-300 leading-relaxed italic">
-                    "{t.quote}"
+                  <div className="text-xs font-mono text-gray-400 uppercase tracking-wider">USER DIRECTIVE:</div>
+                  <div className="text-base font-hud font-bold text-white mt-1 group-hover:text-white transition-colors">
+                    "{cmd.prompt}"
+                  </div>
+                  <p className="mt-3 text-xs font-mono text-gray-400 leading-relaxed">
+                    {cmd.action}
                   </p>
                 </div>
 
                 <div className="mt-6 pt-4 border-t border-white/5">
-                  <div className="font-hud font-bold text-sm text-white">{t.name}</div>
-                  <div className="text-[11px] font-mono text-gray-200">{t.role}</div>
-                  <div className="text-[10px] font-mono text-gray-500">{t.org}</div>
-                  <div className="mt-2 inline-block px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[9px] font-mono text-white font-bold">
-                    {t.stat}
+                  <div className="text-[10px] font-mono text-gray-400 uppercase">EXECUTION RESULT:</div>
+                  <div className="text-xs font-mono font-bold text-gray-200 mt-1 truncate">
+                    {cmd.result}
+                  </div>
+                  <div className="mt-2 inline-block px-2 py-0.5 rounded bg-white/10 border border-white/20 text-[9px] font-mono text-white font-bold">
+                    {cmd.badge}
                   </div>
                 </div>
               </div>
@@ -2229,54 +2239,54 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 7. PRICING & SUBSCRIPTION PLANS (AGENCY /05 PRICING) */}
-      <section id="pricing" className="py-24 relative border-t border-white/5">
+      {/* 7. DEPLOYMENT & OPERATIONAL TOPOLOGY */}
+      <section id="topology" className="py-24 relative border-t border-white/5">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16">
             <span className="text-xs font-mono font-bold text-gray-200 tracking-widest uppercase px-3 py-1 rounded-full glass-pill border border-white/10">
-              (05) // PRICING PLANS
+              (07) // SYSTEM TOPOLOGY
             </span>
             <h2 className="text-3xl sm:text-5xl font-hud font-bold text-white mt-4 uppercase">
-              Plans That <span className="font-serif italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-300 lowercase text-4xl sm:text-6xl">Scale</span> With Your Operations
+              Engineered For <span className="font-serif italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-300 lowercase text-4xl sm:text-6xl">Total</span> Local Sovereignty
             </h2>
             <p className="mt-3 text-sm font-mono text-gray-400">
-              Transparent, predictable operational tiers. Choose the intelligence capacity engineered for your mission.
+              A hybrid local-first architecture engineered to operate natively on your machine with zero dependency on external subscriptions or corporate clouds.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="glass-fusion p-6 sm:p-8 rounded-3xl border border-white/10 flex flex-col justify-between group hover:border-white/10 transition-all">
+            <div className="glass-fusion p-6 sm:p-8 rounded-3xl border border-white/10 flex flex-col justify-between group hover:border-white/30 transition-all">
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <span className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center font-hud font-bold text-xs text-gray-300">
                     1
                   </span>
-                  <span className="text-[10px] font-mono text-gray-400 tracking-widest uppercase">STARTER</span>
+                  <span className="text-[10px] font-mono text-gray-400 tracking-widest uppercase">TIER 01</span>
                 </div>
-                <h3 className="text-2xl font-hud font-bold text-white mt-1">Explorer</h3>
+                <h3 className="text-2xl font-hud font-bold text-white mt-1">Native Desktop Core</h3>
                 <div className="mt-4 flex items-baseline gap-1">
-                  <span className="text-4xl font-hud font-black text-white">$0</span>
-                  <span className="text-xs font-mono text-gray-400">/ forever</span>
+                  <span className="text-3xl font-hud font-black text-white">0ms</span>
+                  <span className="text-xs font-mono text-gray-400">/ local execution</span>
                 </div>
                 <p className="mt-3 text-xs font-mono text-gray-400">
-                  Ideal for personal intelligence and essential conversational assistance.
+                  Local Windows execution daemon running via Python FastAPI kernel and subprocess bridges.
                 </p>
                 <div className="mt-6 space-y-2.5 text-xs font-mono text-gray-300">
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-gray-200" />
-                    <span>Gemini AI Core Conversation</span>
+                    <span>Native Executable Spawner (calc, notepad)</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-gray-200" />
-                    <span>Real-Time Weather Radar</span>
+                    <span>Tokenized Safe AST Math Parser (Zero Eval)</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-gray-200" />
-                    <span>Global RSS News Telemetry</span>
+                    <span>Local Hardware Clock & Telemetry</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-gray-200" />
-                    <span>50 Directives & Basic Memory</span>
+                    <span>100% Offline Capability Guaranteed</span>
                   </div>
                 </div>
               </div>
@@ -2284,53 +2294,49 @@ export const LandingPage: React.FC = () => {
               <button
                 onClick={() => {
                   sound.playClick();
-                  navigate('/register');
+                  navigate('/dashboard');
                 }}
                 className="mt-8 w-full py-3 rounded-full glass-pill border border-white/10 hover:border-white/20 text-xs font-hud font-bold tracking-wider uppercase text-gray-200 hover:text-white transition-all cursor-pointer"
               >
-                START FREE
+                OPEN LOCAL COCKPIT
               </button>
             </div>
 
             <div className="glass-fusion p-6 sm:p-8 rounded-3xl border border-white/20 flex flex-col justify-between relative shadow-[0_0_40px_rgba(255, 255, 255, 0.2)]">
               <div className="absolute -top-3.5 right-6 px-3 py-1 rounded-full bg-white text-black text-[10px] font-hud font-black tracking-widest uppercase">
-                POPULAR
+                PRIMARY
               </div>
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <span className="w-8 h-8 rounded-full bg-white/10 border border-white/20 flex items-center justify-center font-hud font-bold text-xs text-white">
                     2
                   </span>
-                  <span className="text-[10px] font-mono text-white tracking-widest uppercase">GROWTH</span>
+                  <span className="text-[10px] font-mono text-white tracking-widest uppercase">TIER 02</span>
                 </div>
-                <h3 className="text-2xl font-hud font-bold text-white mt-1">Commander Pro</h3>
+                <h3 className="text-2xl font-hud font-bold text-white mt-1">Holographic HUD WebGL</h3>
                 <div className="mt-4 flex items-baseline gap-1">
-                  <span className="text-4xl font-hud font-black text-white">$29</span>
-                  <span className="text-xs font-mono text-gray-400">/ month</span>
+                  <span className="text-3xl font-hud font-black text-white">60 FPS</span>
+                  <span className="text-xs font-mono text-gray-400">/ GPU accelerated</span>
                 </div>
                 <p className="mt-3 text-xs font-mono text-gray-300">
-                  Full command capabilities with unlimited voice synthesis and deep memory.
+                  Spatial 3D cranial anatomy with procedural vertex displacement, ocular tracking, and 8 themes.
                 </p>
                 <div className="mt-6 space-y-2.5 text-xs font-mono text-gray-200">
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-white" />
-                    <span>Unlimited Gemini 2.5 Inference</span>
+                    <span>Three.js Hardware-Accelerated 3D Mesh</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-white" />
-                    <span>Neural Speech Synthesis & STT</span>
+                    <span>8 Professional Themes with Live Preview</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-white" />
-                    <span>Unlimited Tasks & Neural Memory</span>
+                    <span>Web Audio 48kHz Acoustic Waveform DSP</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-white" />
-                    <span>Sports Telemetry & Web Intelligence</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-white" />
-                    <span>Priority Telemetry Gateway</span>
+                    <span>Full Page Reload Theme Persistence</span>
                   </div>
                 </div>
               </div>
@@ -2338,46 +2344,46 @@ export const LandingPage: React.FC = () => {
               <button
                 onClick={() => {
                   sound.playClick();
-                  navigate('/register');
+                  navigate('/dashboard');
                 }}
                 className="mt-8 w-full py-3 rounded-full bg-gradient-to-r from-white to-gray-300 text-black text-xs font-hud font-black tracking-wider uppercase shadow-[0_0_20px_rgba(255, 255, 255, 0.4)] hover:shadow-[0_0_25px_rgba(255, 255, 255, 0.6)] transition-all cursor-pointer"
               >
-                ENROLL COMMANDER
+                LAUNCH 3D COCKPIT
               </button>
             </div>
 
-            <div className="glass-fusion p-6 sm:p-8 rounded-3xl border border-white/10 flex flex-col justify-between group hover:border-white/10 transition-all">
+            <div className="glass-fusion p-6 sm:p-8 rounded-3xl border border-white/10 flex flex-col justify-between group hover:border-white/30 transition-all">
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <span className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center font-hud font-bold text-xs text-gray-300">
                     3
                   </span>
-                  <span className="text-[10px] font-mono text-gray-300 tracking-widest uppercase">SCALE</span>
+                  <span className="text-[10px] font-mono text-gray-300 tracking-widest uppercase">TIER 03</span>
                 </div>
-                <h3 className="text-2xl font-hud font-bold text-white mt-1">Enterprise Nexus</h3>
+                <h3 className="text-2xl font-hud font-bold text-white mt-1">Hybrid Cloud Bridge</h3>
                 <div className="mt-4 flex items-baseline gap-1">
-                  <span className="text-4xl font-hud font-black text-white">$99</span>
-                  <span className="text-xs font-mono text-gray-400">/ month</span>
+                  <span className="text-3xl font-hud font-black text-white">Private</span>
+                  <span className="text-xs font-mono text-gray-400">/ user-keyed</span>
                 </div>
                 <p className="mt-3 text-xs font-mono text-gray-400">
-                  Dedicated high-assurance infrastructure with custom models and RBAC governance.
+                  Optional Gemini generative streaming connecting directly with your private API key in Settings.
                 </p>
                 <div className="mt-6 space-y-2.5 text-xs font-mono text-gray-300">
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-gray-300" />
-                    <span>Dedicated Cloud Run Instances</span>
+                    <span>Direct-to-Provider Gemini 2.5 Flash Proxy</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-gray-300" />
-                    <span>Custom LLM Fine-Tuning</span>
+                    <span>Keys Retained Exclusively in Local Storage</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-gray-300" />
-                    <span>Role-Based Multi-Admin RBAC</span>
+                    <span>Argon2 & JWT Cryptographic Session Tokens</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-gray-300" />
-                    <span>Hardware Security Key Support</span>
+                    <span>Zero Data Resale or Telemetry Aggregation</span>
                   </div>
                 </div>
               </div>
@@ -2385,11 +2391,11 @@ export const LandingPage: React.FC = () => {
               <button
                 onClick={() => {
                   sound.playClick();
-                  navigate('/register');
+                  navigate('/settings');
                 }}
-                className="mt-8 w-full py-3 rounded-full glass-pill border border-white/10 hover:border-white/30/40 text-xs font-hud font-bold tracking-wider uppercase text-gray-200 hover:text-white transition-all cursor-pointer"
+                className="mt-8 w-full py-3 rounded-full glass-pill border border-white/10 hover:border-white/30 text-xs font-hud font-bold tracking-wider uppercase text-gray-200 hover:text-white transition-all cursor-pointer"
               >
-                CONTACT DEFENSE DESK
+                CONFIGURE CLOUD KEYS
               </button>
             </div>
           </div>
@@ -2448,21 +2454,21 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 9. MISSION CONTACT DESK (AGENCY /07 CONTACT) */}
-      <section id="contact" className="py-24 relative border-t border-white/5 bg-[#050505]/80">
+      {/* 8. OPERATIVE ACCESS & SECURE CLEARANCE CONSOLE */}
+      <section id="clearance" className="py-24 relative border-t border-white/5 bg-[#050505]/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
             {/* Left Info Column */}
             <div className="lg:col-span-5 space-y-8">
               <div>
                 <span className="text-xs font-mono font-bold text-gray-200 tracking-widest uppercase px-3 py-1 rounded-full glass-pill border border-white/10">
-                  (07) // MISSION DESK
+                  (08) // SYSTEM CLEARANCE
                 </span>
                 <h2 className="text-3xl sm:text-5xl font-hud font-bold text-white mt-4 uppercase">
-                  Let's Build Something <span className="font-serif italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-300 lowercase text-4xl sm:text-6xl">Extraordinary</span> Together
+                  Bespoke Sovereign <span className="font-serif italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-300 lowercase text-4xl sm:text-6xl">Intelligence</span> Core
                 </h2>
                 <p className="mt-4 text-xs sm:text-sm font-mono text-gray-400 leading-relaxed">
-                  Have an operational challenge, custom integration requirement, or seeking an enterprise-grade autonomous AI deployment? Transmit your directive below.
+                  Engineered exclusively by Pavan Anangi as an elite personal digital intelligence. Features zero external tracking, zero data mining, and total local data sovereignty.
                 </p>
               </div>
 
@@ -2470,158 +2476,118 @@ export const LandingPage: React.FC = () => {
               <div className="space-y-4 pt-2">
                 <div className="flex items-start gap-4 p-4 rounded-2xl glass-fusion border border-white/10">
                   <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/20 flex items-center justify-center shrink-0">
-                    <MapPin className="w-5 h-5 text-white" />
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-mono text-gray-400 uppercase tracking-widest block">HEADQUARTERS</span>
-                    <div className="text-sm font-hud font-bold text-white mt-0.5">1234 Market Street, Suite 500</div>
-                    <div className="text-xs font-mono text-gray-400">San Francisco, CA 94103, US</div>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4 p-4 rounded-2xl glass-fusion border border-white/10">
-                  <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/20 flex items-center justify-center shrink-0">
-                    <Mail className="w-5 h-5 text-white" />
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-mono text-gray-400 uppercase tracking-widest block">DIRECT TRANSMISSION</span>
-                    <div className="text-sm font-hud font-bold text-white mt-0.5">operatives@jarvis-os.dev</div>
-                    <div className="text-xs font-mono text-gray-400">PGP Key ID: 0x9AF4B821 // Encrypted</div>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4 p-4 rounded-2xl glass-fusion border border-white/10">
-                  <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/20 flex items-center justify-center shrink-0">
                     <Shield className="w-5 h-5 text-white" />
                   </div>
                   <div>
-                    <span className="text-[10px] font-mono text-gray-400 uppercase tracking-widest block">OPERATIONAL SLA</span>
-                    <div className="text-sm font-hud font-bold text-white mt-0.5">&lt; 15 Minute Triage</div>
-                    <div className="text-xs font-mono text-gray-400">24/7/365 Continuous AI Health Monitoring</div>
+                    <span className="text-[10px] font-mono text-gray-400 uppercase tracking-widest block">OPERATOR CLEARANCE</span>
+                    <div className="text-sm font-hud font-bold text-white mt-0.5">Pavan Anangi (System Administrator)</div>
+                    <div className="text-xs font-mono text-gray-400">Exclusive Administrator Access Node</div>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-4 p-4 rounded-2xl glass-fusion border border-white/10">
+                  <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/20 flex items-center justify-center shrink-0">
+                    <Terminal className="w-5 h-5 text-white" />
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-mono text-gray-400 uppercase tracking-widest block">LOCAL PROCESS ARCHITECTURE</span>
+                    <div className="text-sm font-hud font-bold text-white mt-0.5">Python 3.14 + FastAPI + WebGL 3D</div>
+                    <div className="text-xs font-mono text-gray-400">Native Windows Process Spawning & AST Evaluator</div>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-4 p-4 rounded-2xl glass-fusion border border-white/10">
+                  <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/20 flex items-center justify-center shrink-0">
+                    <Lock className="w-5 h-5 text-white" />
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-mono text-gray-400 uppercase tracking-widest block">PRIVACY & STORAGE GUARANTEE</span>
+                    <div className="text-sm font-hud font-bold text-white mt-0.5">100% Local-First Containment</div>
+                    <div className="text-xs font-mono text-gray-400">Argon2 Password Hashing & Encrypted Local Storage</div>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Right Interactive Form Column */}
+            {/* Right Interactive Launch Portal */}
             <div className="lg:col-span-7">
-              <div className="glass-fusion p-6 sm:p-10 rounded-3xl border border-white/10 shadow-[0_20px_70px_rgba(0,0,0,0.6)]">
-                {contactSubmitted ? (
-                  <div className="py-12 flex flex-col items-center text-center space-y-4">
-                    <div className="w-16 h-16 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-white animate-pulse">
-                      <Check className="w-8 h-8 stroke-[3]" />
-                    </div>
-                    <div className="text-2xl font-hud font-bold text-white uppercase">
-                      Transmission Confirmed
-                    </div>
-                    <p className="text-xs sm:text-sm font-mono text-gray-300 max-w-md">
-                      Thank you, Operative. Your mission dispatch has been routed to our tactical operations desk. A briefing response will arrive at <span className="text-white font-bold">{contactEmail}</span> shortly.
-                    </p>
-                    <button
-                      onClick={() => setContactSubmitted(false)}
-                      className="mt-6 px-6 py-2.5 rounded-full glass-pill border border-white/10 text-xs font-mono text-white hover:text-white transition-all cursor-pointer"
-                    >
-                      Transmit Another Directive
-                    </button>
-                  </div>
-                ) : (
-                  <form onSubmit={handleContactSubmit} className="space-y-6">
-                    <div className="flex items-center justify-between pb-4 border-b border-white/10">
-                      <span className="text-xs font-hud font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                        <Terminal className="w-4 h-4 text-gray-200" />
-                        SECURE MISSION TRANSMISSION PORTAL
-                      </span>
-                      <span className="text-[10px] font-mono text-white flex items-center gap-1.5 font-bold">
-                        <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
-                        READY
-                      </span>
-                    </div>
+              <div className="glass-fusion p-6 sm:p-10 rounded-3xl border border-white/10 shadow-[0_20px_70px_rgba(0,0,0,0.6)] space-y-6">
+                <div className="flex items-center justify-between pb-4 border-b border-white/10">
+                  <span className="text-xs font-hud font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                    <Terminal className="w-4 h-4 text-gray-200" />
+                    COMMAND CENTER ACCESS CLEARANCE
+                  </span>
+                  <span className="text-[10px] font-mono text-white flex items-center gap-1.5 font-bold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                    SYSTEM ONLINE
+                  </span>
+                </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-[11px] font-mono text-gray-400 uppercase tracking-wider mb-2">
-                          Operative / Company Name *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={contactName}
-                          onChange={(e) => setContactName(e.target.value)}
-                          placeholder="e.g. Commander Sarah Vance"
-                          className="w-full px-4 py-3 rounded-xl bg-black/50 border border-white/10 focus:border-white/40 text-xs sm:text-sm font-mono text-white placeholder-gray-600 focus:outline-none transition-colors"
-                        />
+                <p className="text-xs font-mono text-gray-300 leading-relaxed">
+                  Select your clearance protocol to initialize the command interface. You may enter the cockpit directly as an authorized guest operative or authenticate with administrator credentials to manage core parameters.
+                </p>
+
+                <div className="space-y-4 pt-2">
+                  <button
+                    onClick={() => {
+                      sound.playAccessGranted();
+                      navigate('/dashboard');
+                    }}
+                    className="w-full p-5 rounded-2xl bg-white/5 border border-white/20 hover:border-white/50 hover:bg-white/10 transition-all flex items-center justify-between group cursor-pointer text-left"
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-white group-hover:scale-110 transition-transform">
+                        <Zap className="w-5 h-5 text-white" />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-mono text-gray-400 uppercase tracking-wider mb-2">
-                          Communication Frequency (Email) *
-                        </label>
-                        <input
-                          type="email"
-                          required
-                          value={contactEmail}
-                          onChange={(e) => setContactEmail(e.target.value)}
-                          placeholder="e.g. vance@orbital.io"
-                          className="w-full px-4 py-3 rounded-xl bg-black/50 border border-white/10 focus:border-white/40 text-xs sm:text-sm font-mono text-white placeholder-gray-600 focus:outline-none transition-colors"
-                        />
+                        <div className="font-hud font-bold text-sm text-white group-hover:text-white">
+                          LAUNCH COCKPIT (DIRECT OPERATIVE ACCESS)
+                        </div>
+                        <div className="text-xs font-mono text-gray-400 mt-0.5">
+                          Full 3D holographic avatar, real-time voice, action execution & telemetry
+                        </div>
                       </div>
                     </div>
+                    <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-white group-hover:translate-x-1 transition-all" />
+                  </button>
 
-                    <div>
-                      <label className="block text-[11px] font-mono text-gray-400 uppercase tracking-wider mb-2">
-                        Directive Classification / Mission Domain
-                      </label>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        {[
-                          'Autonomous Directive',
-                          'Enterprise Nexus',
-                          'Security Audit',
-                          'Custom Integration'
-                        ].map((type) => {
-                          const active = contactType === type;
-                          return (
-                            <button
-                              key={type}
-                              type="button"
-                              onClick={() => {
-                                sound.playClick();
-                                setContactType(type);
-                              }}
-                              className={`p-2.5 rounded-xl text-[11px] font-mono transition-all text-center border cursor-pointer ${
-                                active
-                                  ? 'bg-white/10 text-white border-white/20 font-bold shadow-[0_0_12px_rgba(255, 255, 255, 0.2)]'
-                                  : 'bg-black/30 border-white/5 text-gray-400 hover:text-white hover:border-white/20'
-                              }`}
-                            >
-                              {type}
-                            </button>
-                          );
-                        })}
+                  <button
+                    onClick={() => {
+                      sound.playClick();
+                      navigate('/login');
+                    }}
+                    className="w-full p-5 rounded-2xl bg-black/40 border border-white/10 hover:border-white/30 hover:bg-white/5 transition-all flex items-center justify-between group cursor-pointer text-left"
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-gray-300 group-hover:scale-110 transition-transform">
+                        <Shield className="w-5 h-5 text-gray-200" />
+                      </div>
+                      <div>
+                        <div className="font-hud font-bold text-sm text-white group-hover:text-white">
+                          AUTHENTICATE AS ADMINISTRATOR (PAVAN)
+                        </div>
+                        <div className="text-xs font-mono text-gray-400 mt-0.5">
+                          Full access to security settings, cloud API keys, and system diagnostics
+                        </div>
                       </div>
                     </div>
+                    <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-white group-hover:translate-x-1 transition-all" />
+                  </button>
 
-                    <div>
-                      <label className="block text-[11px] font-mono text-gray-400 uppercase tracking-wider mb-2">
-                        Directive Payload / Operational Scope *
-                      </label>
-                      <textarea
-                        required
-                        rows={4}
-                        value={contactMessage}
-                        onChange={(e) => setContactMessage(e.target.value)}
-                        placeholder="Detail your operational requirements, preferred latency targets, or custom integration needs..."
-                        className="w-full px-4 py-3 rounded-xl bg-black/50 border border-white/10 focus:border-white/40 text-xs sm:text-sm font-mono text-white placeholder-gray-600 focus:outline-none transition-colors resize-none"
-                      />
+                  <button
+                    onClick={() => {
+                      sound.playClick();
+                      navigate('/system');
+                    }}
+                    className="w-full p-4 rounded-2xl bg-black/30 border border-white/5 hover:border-white/20 transition-all flex items-center justify-between group cursor-pointer text-left text-xs font-mono text-gray-400 hover:text-white"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Activity className="w-4 h-4 text-gray-400" />
+                      <span>INSPECT LOCAL HARDWARE TELEMETRY & SUB-SYSTEM DIAGNOSTICS</span>
                     </div>
-
-                    <button
-                      type="submit"
-                      className="w-full py-4 rounded-xl bg-gradient-to-r from-white to-gray-300 hover:from-white hover:to-gray-200 text-black font-hud font-black text-xs sm:text-sm tracking-widest uppercase flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(255, 255, 255, 0.4)] hover:shadow-[0_0_35px_rgba(255, 255, 255, 0.6)] transition-all cursor-pointer"
-                    >
-                      <Send className="w-4 h-4" />
-                      <span>Transmit Directive to Mission Control</span>
-                    </button>
-                  </form>
-                )}
+                    <ArrowRight className="w-4 h-4 text-gray-500 group-hover:text-white" />
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -2633,8 +2599,8 @@ export const LandingPage: React.FC = () => {
         <div className="absolute w-[500px] h-[500px] rounded-full bg-[radial-gradient(circle,rgba(255, 255, 255, 0.15)_0%,rgba(100,50,255,0.06)_50%,transparent_70%)] pointer-events-none blur-3xl" />
 
         <div className="relative z-10 max-w-4xl mx-auto px-4 text-center">
-          <div className="w-24 h-24 mx-auto mb-6">
-            <AICore state="IDLE" size="100%" interactive={false} />
+          <div className="w-24 h-24 mx-auto mb-6 relative overflow-hidden rounded-full border border-white/20 bg-black/60 shadow-[0_0_25px_rgba(255,255,255,0.2)]">
+            <AICore state="IDLE" size="100%" interactive={false} subtext="" />
           </div>
 
           <h2 className="text-4xl sm:text-6xl font-hud font-black text-white uppercase drop-shadow-[0_0_30px_rgba(255, 255, 255, 0.3)]">
@@ -2674,8 +2640,8 @@ export const LandingPage: React.FC = () => {
               <p className="text-xs text-gray-400 max-w-sm leading-relaxed">
                 Autonomous personal AI operating system inspired by advanced holographic interfaces. Engineered with high-assurance security, live telemetry, and speech synthesis.
               </p>
-              <div className="mt-4 text-[11px] text-gray-500">
-                1234 Market Street, Suite 500, San Francisco, CA 94103, US
+              <div className="mt-4 text-[11px] text-gray-300 font-bold">
+                Designed & Engineered by Pavan Anangi • Private Sovereign Node
               </div>
               <div className="mt-1 text-[11px] text-gray-500">
                 © {new Date().getFullYear()} J.A.R.V.I.S. Operating System. All rights reserved.
@@ -2698,29 +2664,29 @@ export const LandingPage: React.FC = () => {
                 <li><a href="#security" className="hover:text-white transition-colors">Zero-Trust Matrix</a></li>
                 <li><a href="#security" className="hover:text-white transition-colors">Data Confinement</a></li>
                 <li><a href="#security" className="hover:text-white transition-colors">OTP Verification</a></li>
-                <li><a href="/login" className="hover:text-white transition-colors">Operative Clearance</a></li>
+                <li><button onClick={() => navigate('/login')} className="hover:text-white transition-colors text-left cursor-pointer">Operative Clearance</button></li>
               </ul>
             </div>
 
             <div>
-              <span className="font-hud font-bold text-white uppercase tracking-wider block mb-3 text-xs">Engage & Deploy</span>
+              <span className="font-hud font-bold text-white uppercase tracking-wider block mb-3 text-xs">Deploy & Directives</span>
               <ul className="space-y-2">
-                <li><a href="#pricing" className="hover:text-white transition-colors">Pricing Plans (/05)</a></li>
-                <li><a href="#testimonials" className="hover:text-white transition-colors">Endorsements (/06)</a></li>
-                <li><a href="#contact" className="hover:text-white transition-colors">Mission Desk (/07)</a></li>
+                <li><a href="#action-engine" className="hover:text-white transition-colors">Action Engine (/05)</a></li>
+                <li><a href="#topology" className="hover:text-white transition-colors">System Topology (/07)</a></li>
+                <li><a href="#clearance" className="hover:text-white transition-colors">Mission Clearance (/08)</a></li>
                 <li><a href="https://github.com/anangipavan362-dotcom/JARVIS-AI" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors flex items-center gap-1">GitHub Repo <ExternalLink className="w-3 h-3" /></a></li>
               </ul>
             </div>
           </div>
 
-          <div className="pt-8 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-gray-500">
+          <div className="pt-8 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-gray-500 font-mono">
             <div>
-              CLOUD ENGINE: <span className="text-gray-200">FASTAPI // GOOGLE CLOUD RUN</span> | FRONTEND: <span className="text-yellow-400">FIREBASE HOSTING</span>
+              RUNTIME: <span className="text-gray-200">FASTAPI 0.110 (PYTHON 3.14)</span> | CORE: <span className="text-gray-200">REACT 18 + THREE.JS WEBGL</span> | HOSTING: <span className="text-white">GITHUB PAGES (PROD)</span>
             </div>
             <div className="flex items-center gap-4">
               <span className="text-white flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
-                ALL SYSTEMS OPERATIONAL
+                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                ALL SYSTEMS OPERATIONAL // ZERO-TRUST
               </span>
             </div>
           </div>

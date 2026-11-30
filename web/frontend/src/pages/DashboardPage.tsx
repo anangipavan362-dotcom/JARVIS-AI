@@ -105,7 +105,7 @@ export const DashboardPage: React.FC = () => {
       {/* 1. Top Futuristic HUD Telemetry Bar */}
       <HUD
         title={`${getGreeting().toUpperCase()}, ${user?.full_name?.toUpperCase() || 'OPERATIVE'}`}
-        subtext="J.A.R.V.I.S. DIGITAL HUMAN CORE // MONOCHROME COMMAND SUITE"
+        subtext="ALL SUBSYSTEMS NOMINAL // ZERO-TRUST PERSONAL RUNTIME ACTIVE"
       />
 
       {/* 2. Main 3D Holographic Command Center Matrix */}
@@ -119,8 +119,8 @@ export const DashboardPage: React.FC = () => {
         <div className="lg:col-span-6 flex flex-col items-center justify-center order-1 lg:order-2">
           <HolographicCard
             glowColor="white"
-            title="JARVIS // DIGITAL HUMAN INTELLIGENCE"
-            badge={data?.is_demo ? 'GUEST DEMO' : 'LIVE NEURAL LINK'}
+            title="J.A.R.V.I.S. // DIGITAL INTELLIGENCE"
+            badge={data?.is_demo ? 'GUEST CLEARANCE' : 'ACTIVE CORE'}
             index="(02)"
             className="w-full flex flex-col items-center justify-center relative overflow-hidden"
           >

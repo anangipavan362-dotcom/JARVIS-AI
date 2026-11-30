@@ -114,10 +114,10 @@ export const VoicePage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 rounded-3xl bg-[#080808]/90 border border-white/10 backdrop-blur-2xl">
         <div>
           <h1 className="text-xl sm:text-2xl font-hud font-black tracking-widest text-white uppercase">
-            DIGITAL HUMAN // VOICE MATRIX
+            VOICE CONSOLE // ACOUSTIC PIPELINE
           </h1>
           <p className="text-xs font-mono text-gray-400 tracking-widest uppercase mt-0.5">
-            REAL-TIME ACOUSTIC SYNTHESIS • SPEECH RECOGNITION • VISEME LIP-SYNC
+            REAL-TIME WEBSPEECH ENGINE • DYNAMIC VISEME LIP-SYNC • FULL DUPLEX AUDIO
           </p>
         </div>
 
@@ -137,9 +137,9 @@ export const VoicePage: React.FC = () => {
               : avatarState === 'LISTENING'
               ? 'LISTENING TO OPERATIVE...'
               : avatarState === 'THINKING'
-              ? 'NEURAL REASONING...'
+              ? 'PROCESSING DIRECTIVE...'
               : avatarState === 'SPEAKING'
-              ? 'JARVIS VOCALIZING...'
+              ? 'TRANSMITTING AUDIO...'
               : avatarState}
           </span>
         </div>
@@ -148,61 +148,61 @@ export const VoicePage: React.FC = () => {
       {/* Main Center Console: Hero 3D Holographic Digital Human Avatar */}
       <HolographicCard glowColor="white" className="flex flex-col items-center justify-center p-6 min-h-[440px]">
         {/* 3D Human Avatar Viewport */}
-        <div className="w-full h-[360px] sm:h-[440px] relative rounded-3xl overflow-hidden bg-[#050505] border border-white/10 shadow-[0_10px_35px_rgba(0,0,0,0.8)]">
+        <div className="w-full h-[360px] sm:h-[420px] relative rounded-3xl overflow-hidden bg-[#050505] border border-white/10 shadow-[0_10px_35px_rgba(0,0,0,0.8)]">
           <JarvisAvatar
             state={avatarState}
             audioLevel={audioLevel}
             interactive={true}
             className="w-full h-full"
           />
+        </div>
 
-          {/* Central Trigger Action Overlay */}
-          <div className="absolute bottom-6 inset-x-0 flex items-center justify-center gap-4 z-20">
-            <button
-              onClick={handleToggleListening}
-              className={`px-6 py-3 rounded-full flex items-center justify-center gap-2.5 text-xs font-hud font-black tracking-widest uppercase transition-all duration-300 shadow-[0_0_30px_rgba(255,255,255,0.25)] hover:scale-105 cursor-pointer ${
-                avatarState === 'LISTENING'
-                  ? 'bg-white text-black animate-pulse shadow-[0_0_35px_rgba(255,255,255,0.6)]'
-                  : 'bg-black/80 hover:bg-white text-white hover:text-black border border-white/30 hover:border-white'
-              }`}
-            >
-              {avatarState === 'LISTENING' ? (
-                <>
-                  <MicOff className="w-4 h-4 text-black" />
-                  <span>STOP LISTENING</span>
-                </>
-              ) : (
-                <>
-                  <Mic className="w-4 h-4 text-white" />
-                  <span>ENGAGE MICROPHONE</span>
-                </>
-              )}
-            </button>
-
-            {avatarState === 'SPEAKING' && (
-              <button
-                onClick={handleStopSpeaking}
-                className="px-4 py-3 rounded-full bg-white/10 hover:bg-white text-white hover:text-black border border-white/20 hover:border-white text-xs font-hud font-bold tracking-wider uppercase flex items-center gap-2 transition-all cursor-pointer backdrop-blur-md"
-              >
-                <Square className="w-3.5 h-3.5" />
-                <span>INTERRUPT</span>
-              </button>
+        {/* Central Trigger Action Controls - Cleanly placed under viewport without overlay collision */}
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-4 z-20">
+          <button
+            onClick={handleToggleListening}
+            className={`px-6 py-3 rounded-full flex items-center justify-center gap-2.5 text-xs font-hud font-black tracking-widest uppercase transition-all duration-300 shadow-[0_0_30px_rgba(255,255,255,0.25)] hover:scale-105 cursor-pointer ${
+              avatarState === 'LISTENING'
+                ? 'bg-white text-black animate-pulse shadow-[0_0_35px_rgba(255,255,255,0.6)]'
+                : 'bg-black/80 hover:bg-white text-white hover:text-black border border-white/30 hover:border-white'
+            }`}
+          >
+            {avatarState === 'LISTENING' ? (
+              <>
+                <MicOff className="w-4 h-4 text-black" />
+                <span>STOP LISTENING</span>
+              </>
+            ) : (
+              <>
+                <Mic className="w-4 h-4 text-white" />
+                <span>ENGAGE MICROPHONE</span>
+              </>
             )}
+          </button>
 
-            {/* Continuous Dialogue Mode Toggle */}
+          {avatarState === 'SPEAKING' && (
             <button
-              onClick={handleToggleContinuous}
-              title="Continuous Hands-Free Dialogue Mode"
-              className={`px-4 py-3 rounded-full border text-xs font-hud font-bold tracking-wider uppercase flex items-center gap-2 transition-all cursor-pointer backdrop-blur-md ${
-                settings.continuous
-                  ? 'bg-white text-black border-white'
-                  : 'bg-black/80 text-gray-400 hover:text-white border-white/20 hover:border-white/40'
-              }`}
+              onClick={handleStopSpeaking}
+              className="px-4 py-3 rounded-full bg-white/10 hover:bg-white text-white hover:text-black border border-white/20 hover:border-white text-xs font-hud font-bold tracking-wider uppercase flex items-center gap-2 transition-all cursor-pointer backdrop-blur-md"
             >
-              <Repeat className="w-3.5 h-3.5" />
-              <span>CONTINUOUS: {settings.continuous ? 'ON' : 'OFF'}</span>
+              <Square className="w-3.5 h-3.5" />
+              <span>INTERRUPT</span>
             </button>
-          </div>
+          )}
+
+          {/* Continuous Dialogue Mode Toggle */}
+          <button
+            onClick={handleToggleContinuous}
+            title="Continuous Hands-Free Dialogue Mode"
+            className={`px-4 py-3 rounded-full border text-xs font-hud font-bold tracking-wider uppercase flex items-center gap-2 transition-all cursor-pointer backdrop-blur-md ${
+              settings.continuous
+                ? 'bg-white text-black border-white'
+                : 'bg-black/80 text-gray-400 hover:text-white border-white/20 hover:border-white/40'
+            }`}
+          >
+            <Repeat className="w-3.5 h-3.5" />
+            <span>CONTINUOUS: {settings.continuous ? 'ON' : 'OFF'}</span>
+          </button>
         </div>
 
         <div className="mt-5 text-center space-y-1">
@@ -212,7 +212,7 @@ export const VoicePage: React.FC = () => {
               : 'CLICK TO ACTIVATE NATURAL VOICE CONVERSATION'}
           </div>
           <div className="text-[10px] font-mono text-gray-400">
-            Procedural 3D Cranial Anatomy • Biological Blinking • Neural Synapse Core
+            Three.js WebGL Hologram • Web Speech API • Low-Latency Audio Pipeline
           </div>
         </div>
       </HolographicCard>
