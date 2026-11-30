@@ -152,6 +152,8 @@ const HumanHeadModel: React.FC<{ state: AvatarState; audioLevel: number }> = ({ 
       targetRotY = 0;
     }
 
+    if (!headGroupRef.current?.rotation) return;
+
     headGroupRef.current.rotation.x = THREE.MathUtils.lerp(headGroupRef.current.rotation.x, targetRotX, delta * 3.5);
     headGroupRef.current.rotation.y = THREE.MathUtils.lerp(headGroupRef.current.rotation.y, targetRotY, delta * 3.5);
     headGroupRef.current.rotation.z = THREE.MathUtils.lerp(headGroupRef.current.rotation.z, targetRotZ, delta * 3.5);
@@ -177,7 +179,7 @@ const HumanHeadModel: React.FC<{ state: AvatarState; audioLevel: number }> = ({ 
       }
     }
 
-    if (leftEyelidRef.current && rightEyelidRef.current) {
+    if (leftEyelidRef.current?.scale && rightEyelidRef.current?.scale) {
       leftEyelidRef.current.scale.y = THREE.MathUtils.lerp(leftEyelidRef.current.scale.y, eyelidScaleY, delta * 25.0);
       rightEyelidRef.current.scale.y = THREE.MathUtils.lerp(rightEyelidRef.current.scale.y, eyelidScaleY, delta * 25.0);
     }
@@ -190,9 +192,9 @@ const HumanHeadModel: React.FC<{ state: AvatarState; audioLevel: number }> = ({ 
       saccadeRef.current.targetY = (Math.random() - 0.5) * 0.08;
     }
 
-    if (leftEyeRef.current && rightEyeRef.current) {
-      const eyeX = state === 'SLEEPING' ? 0 : saccadeRef.current.targetX;
-      const eyeY = state === 'SLEEPING' ? -0.1 : saccadeRef.current.targetY;
+    if (leftEyeRef.current?.rotation && rightEyeRef.current?.rotation) {
+      const eyeX = state === 'SLEEPING' ? 0 : (saccadeRef.current?.targetX || 0);
+      const eyeY = state === 'SLEEPING' ? -0.1 : (saccadeRef.current?.targetY || 0);
       leftEyeRef.current.rotation.y = THREE.MathUtils.lerp(leftEyeRef.current.rotation.y, eyeX, delta * 10.0);
       leftEyeRef.current.rotation.x = THREE.MathUtils.lerp(leftEyeRef.current.rotation.x, eyeY, delta * 10.0);
       rightEyeRef.current.rotation.y = THREE.MathUtils.lerp(rightEyeRef.current.rotation.y, eyeX, delta * 10.0);
@@ -200,7 +202,7 @@ const HumanHeadModel: React.FC<{ state: AvatarState; audioLevel: number }> = ({ 
     }
 
     // 4. Speech Lip-Sync & Mouth Articulation
-    if (jawRef.current) {
+    if (jawRef.current?.rotation) {
       let targetJawOpen = 0.0;
       if (state === 'SPEAKING') {
         // Synthesize dynamic viseme oscillation mixed with audio level
@@ -212,20 +214,20 @@ const HumanHeadModel: React.FC<{ state: AvatarState; audioLevel: number }> = ({ 
     }
 
     // 5. Neural Core & Synaptic Pulse Animation
-    if (neuralCoreRef.current) {
+    if (neuralCoreRef.current?.rotation) {
       const neuralPulseSpeed = state === 'THINKING' ? 4.0 : (state === 'PROCESSING' ? 6.0 : 1.5);
       neuralCoreRef.current.rotation.y += delta * 0.3 * neuralPulseSpeed;
       neuralMat.size = 0.035 + Math.sin(t * neuralPulseSpeed) * 0.01;
     }
 
     // 6. Halo Orbital Rings
-    if (haloRingsRef.current) {
+    if (haloRingsRef.current?.rotation) {
       haloRingsRef.current.rotation.z += delta * 0.2;
       haloRingsRef.current.rotation.y += delta * 0.15;
     }
 
     // 7. Ambient Particle Drift
-    if (particlesRef.current) {
+    if (particlesRef.current?.rotation) {
       particlesRef.current.rotation.y += delta * 0.04;
     }
   });

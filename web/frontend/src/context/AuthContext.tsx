@@ -27,7 +27,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const token = localStorage.getItem('jarvis_token');
       if (!token) {
-        setUser(null);
+        // Auto-provision safe Guest Operative clearance for visitors & shared links
+        const guestToken = 'quantum_guest_token_' + Date.now();
+        localStorage.setItem('jarvis_token', guestToken);
+        const guestUser: User = {
+          id: 99,
+          username: 'guest_visitor',
+          email: 'visitor@jarvis-nexus.ai',
+          full_name: 'Guest Operative',
+          role: 'USER',
+          status: 'VERIFIED',
+          is_active: true,
+          created_at: new Date().toISOString(),
+          last_login: new Date().toISOString()
+        };
+        setUser(guestUser);
         setLoading(false);
         return;
       }

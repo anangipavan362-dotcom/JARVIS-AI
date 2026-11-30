@@ -36,7 +36,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode; adminOnly?: boolean 
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#030712] flex items-center justify-center font-mono text-cyan-400 text-xs">
+      <div className="min-h-screen bg-[#050505] flex items-center justify-center font-mono text-white text-xs">
         INITIALIZING SECURITY CONTEXT...
       </div>
     );

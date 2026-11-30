@@ -1,5 +1,13 @@
 import React, { useState } from 'react';
 
+const basePath = (((import.meta as any).env?.BASE_URL as string) || '/').replace(/\/+$/, '');
+export const resolveAssetUrl = (url?: string): string => {
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) return url;
+  const clean = url.startsWith('/') ? url : `/${url}`;
+  return `${basePath}${clean}`;
+};
+
 interface ImageWithFallbackProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   fallbackSrc?: string;
   fallbackText?: string;
@@ -18,6 +26,9 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
   const [hasError, setHasError] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
+  const resolvedSrc = resolveAssetUrl(src);
+  const resolvedFallback = resolveAssetUrl(fallbackSrc);
+
   const handleError = () => {
     setHasError(true);
     setIsLoading(false);
@@ -28,30 +39,30 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
   };
 
   return (
-    <div className={`relative overflow-hidden bg-black/40 ${containerClassName}`}>
+    <div className={`relative overflow-hidden bg-black/60 ${containerClassName}`}>
       {isLoading && (
-        <div className="absolute inset-0 bg-cyan-950/20 backdrop-blur-xs flex items-center justify-center animate-pulse z-10">
-          <span className="text-[10px] font-mono text-cyan-400 tracking-wider">RESOLVING SENSOR FEED...</span>
+        <div className="absolute inset-0 bg-black/80 backdrop-blur-xs flex items-center justify-center animate-pulse z-10">
+          <span className="text-[10px] font-mono text-white tracking-wider">RESOLVING SENSOR FEED...</span>
         </div>
       )}
 
       {hasError ? (
-        fallbackSrc ? (
+        resolvedFallback ? (
           <img
-            src={fallbackSrc}
+            src={resolvedFallback}
             alt={alt || fallbackText}
             className={`w-full h-full object-cover ${className}`}
             {...rest}
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center p-4 bg-cyan-950/20 border border-cyan-500/20 text-center">
-            <span className="text-[10px] font-hud text-cyan-400 uppercase tracking-widest">{fallbackText}</span>
-            <span className="text-[9px] font-mono text-gray-500 mt-1">TELEMETRY OFFLINE</span>
+          <div className="w-full h-full flex flex-col items-center justify-center p-4 bg-white/5 border border-white/20 text-center">
+            <span className="text-[10px] font-hud text-white uppercase tracking-widest">{fallbackText}</span>
+            <span className="text-[9px] font-mono text-gray-400 mt-1">TELEMETRY OFFLINE</span>
           </div>
         )
       ) : (
         <img
-          src={src}
+          src={resolvedSrc}
           alt={alt}
           onError={handleError}
           onLoad={handleLoad}
