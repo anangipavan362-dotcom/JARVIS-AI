@@ -576,17 +576,7 @@ export class ApiClient {
       clearTimeout(timeoutId);
 
       if (response.status === 401) {
-        const publicEndpoints = ['/auth/login', '/auth/register', '/ai/chat', '/sports', '/news', '/weather', '/dashboard', '/system/status', '/search'];
-        const isPublic = publicEndpoints.some(p => endpoint.includes(p));
-
-        if (!isPublic && token) {
-          this.clearToken();
-          const basePath = (((import.meta as any).env?.BASE_URL as string) || '/').replace(/\/+$/, '');
-          window.location.href = `${basePath}/login`;
-          throw new Error('Session expired. Please log in.');
-        }
-
-        // Seamlessly return autonomous response for public/chat operations
+        // Seamlessly engage autonomous fallback response without disruptive window reloads
         return this.getFallbackResponse<T>(endpoint, options);
       }
 

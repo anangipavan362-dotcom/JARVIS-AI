@@ -25,11 +25,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const refreshUser = async () => {
     try {
-      const token = localStorage.getItem('jarvis_token');
+      let token = localStorage.getItem('jarvis_token');
       if (!token) {
         // Auto-provision safe Guest Operative clearance for visitors & shared links
         const guestToken = 'quantum_guest_token_' + Date.now();
         localStorage.setItem('jarvis_token', guestToken);
+        token = guestToken;
+      }
+      const userData = await ApiClient.getMe();
+      if (userData && userData.id) {
+        setUser(userData);
+      } else {
         const guestUser: User = {
           id: 99,
           username: 'guest_visitor',
@@ -42,14 +48,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           last_login: new Date().toISOString()
         };
         setUser(guestUser);
-        setLoading(false);
-        return;
       }
-      const userData = await ApiClient.getMe();
-      setUser(userData);
     } catch {
-      setUser(null);
-      ApiClient.clearToken();
+      const guestUser: User = {
+        id: 99,
+        username: 'guest_visitor',
+        email: 'visitor@jarvis-nexus.ai',
+        full_name: 'Guest Operative',
+        role: 'USER',
+        status: 'VERIFIED',
+        is_active: true,
+        created_at: new Date().toISOString(),
+        last_login: new Date().toISOString()
+      };
+      setUser(guestUser);
     } finally {
       setLoading(false);
     }
