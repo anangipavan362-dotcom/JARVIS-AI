@@ -1,6 +1,8 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
+import { ThemePreviewBanner } from './components/theme/ThemePreviewBanner';
 import { MainLayout } from './layouts/MainLayout';
 
 // Public Pages
@@ -60,8 +62,10 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode; adminOnly?: boolean 
 
 export const App: React.FC = () => {
   return (
-    <AuthProvider>
-      <BrowserRouter basename={((import.meta as any).env?.BASE_URL as string) || '/'}>
+    <ThemeProvider>
+      <AuthProvider>
+        <ThemePreviewBanner />
+        <BrowserRouter basename={((import.meta as any).env?.BASE_URL as string) || '/'}>
         <Routes>
           {/* Public Authentication & Landing Routes */}
           <Route path="/" element={<LandingPage />} />
@@ -107,6 +111,7 @@ export const App: React.FC = () => {
         </Routes>
       </BrowserRouter>
     </AuthProvider>
+  </ThemeProvider>
   );
 };
 

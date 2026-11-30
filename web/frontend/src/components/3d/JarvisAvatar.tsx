@@ -1,7 +1,9 @@
-import React, { useRef, useMemo, useState, useEffect } from 'react';
+import React, { useRef, useMemo } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Float, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
+import { useTheme } from '../../context/ThemeContext';
+import { THEMES, DEFAULT_THEME_ID, ThemeDefinition } from '../../theme/themes';
 
 export type AvatarState = 'IDLE' | 'LISTENING' | 'THINKING' | 'SPEAKING' | 'PROCESSING' | 'ERROR' | 'SLEEPING';
 
@@ -10,12 +12,17 @@ interface JarvisAvatarProps {
   audioLevel?: number; // 0.0 to 1.0 for real-time speech lip-sync
   interactive?: boolean;
   className?: string;
+  themeOverride?: ThemeDefinition;
 }
 
 // -------------------------------------------------------------
 // Procedural Holographic Human Head Model
 // -------------------------------------------------------------
-const HumanHeadModel: React.FC<{ state: AvatarState; audioLevel: number }> = ({ state, audioLevel }) => {
+const HumanHeadModel: React.FC<{ state: AvatarState; audioLevel: number; theme: ThemeDefinition }> = ({
+  state,
+  audioLevel,
+  theme,
+}) => {
   const headGroupRef = useRef<THREE.Group>(null);
   const jawRef = useRef<THREE.Group>(null);
   const leftEyeRef = useRef<THREE.Group>(null);
@@ -26,57 +33,60 @@ const HumanHeadModel: React.FC<{ state: AvatarState; audioLevel: number }> = ({ 
   const haloRingsRef = useRef<THREE.Group>(null);
   const particlesRef = useRef<THREE.Points>(null);
 
+  const cfg = theme.avatar3D;
+
   // Biological Blink & Saccade State
   const blinkRef = useRef({ isBlinking: false, progress: 0, nextBlink: 2.0 });
   const saccadeRef = useRef({ targetX: 0, targetY: 0, nextSaccade: 1.5 });
 
-  // 1. Holographic Skin & Wireframe Materials (Strict Monochrome)
+  // 1. Holographic Skin & Wireframe Materials (Driven by Active Theme)
   const holographicSkinMat = useMemo(() => {
     return new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#E5E5E5'),
-      roughness: 0.12,
-      metalness: 0.88,
-      transmission: 0.65,
+      color: new THREE.Color(cfg.skinColor),
+      roughness: cfg.skinRoughness,
+      metalness: cfg.skinMetalness,
+      transmission: cfg.skinTransmission,
       thickness: 1.4,
       ior: 1.45,
       transparent: true,
-      opacity: 0.85,
-      wireframe: false,
+      opacity: cfg.skinOpacity,
+      wireframe: cfg.skinWireframe,
     });
-  }, []);
+  }, [cfg]);
 
   const wireframeLatticeMat = useMemo(() => {
     return new THREE.MeshBasicMaterial({
-      color: new THREE.Color('#FFFFFF'),
+      color: new THREE.Color(cfg.wireframeColor),
       wireframe: true,
       transparent: true,
-      opacity: 0.22,
+      opacity: cfg.wireframeOpacity,
     });
-  }, []);
+  }, [cfg]);
 
   const chromeTrimMat = useMemo(() => {
     return new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#C8C8C8'),
-      metalness: 0.95,
-      roughness: 0.1,
+      color: new THREE.Color(cfg.trimColor),
+      metalness: cfg.trimMetalness,
+      roughness: cfg.trimRoughness,
     });
-  }, []);
+  }, [cfg]);
 
   const eyeMaterial = useMemo(() => {
+    const isError = state === 'ERROR';
     return new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#FFFFFF'),
-      emissive: new THREE.Color('#C8C8C8'),
-      emissiveIntensity: 0.6,
+      color: new THREE.Color(isError ? '#FF5252' : cfg.eyeColor),
+      emissive: new THREE.Color(isError ? '#FF1744' : cfg.eyeEmissive),
+      emissiveIntensity: isError ? 3.5 : cfg.eyeEmissiveIntensity,
       roughness: 0.1,
       metalness: 0.9,
     });
-  }, []);
+  }, [cfg, state]);
 
   const pupilMaterial = useMemo(() => {
     return new THREE.MeshBasicMaterial({
-      color: new THREE.Color('#000000'),
+      color: new THREE.Color(cfg.pupilColor),
     });
-  }, []);
+  }, [cfg]);
 
   // Neural Synapse Particles inside the cranium
   const { neuralGeo, neuralMat } = useMemo(() => {
@@ -89,20 +99,20 @@ const HumanHeadModel: React.FC<{ state: AvatarState; audioLevel: number }> = ({ 
       const phi = Math.acos(2.0 * v - 1.0);
       const r = Math.cbrt(Math.random()) * 0.72;
       pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      pos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta) + 0.35; // centered in upper cranium
+      pos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta) + 0.35;
       pos[i * 3 + 2] = r * Math.cos(phi) - 0.1;
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const mat = new THREE.PointsMaterial({
-      color: '#FFFFFF',
+      color: cfg.neuralParticleColor,
       size: 0.035,
       transparent: true,
-      opacity: 0.65,
+      opacity: 0.75,
       blending: THREE.AdditiveBlending,
     });
     return { neuralGeo: geo, neuralMat: mat };
-  }, []);
+  }, [cfg.neuralParticleColor]);
 
   // Ambient Floating Hologram Particles around avatar
   const { ambientGeo, ambientMat } = useMemo(() => {
@@ -116,14 +126,14 @@ const HumanHeadModel: React.FC<{ state: AvatarState; audioLevel: number }> = ({ 
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const mat = new THREE.PointsMaterial({
-      color: '#C8C8C8',
+      color: cfg.ambientParticleColor,
       size: 0.025,
       transparent: true,
-      opacity: 0.4,
+      opacity: 0.45,
       blending: THREE.AdditiveBlending,
     });
     return { ambientGeo: geo, ambientMat: mat };
-  }, []);
+  }, [cfg.ambientParticleColor]);
 
   // Main Animation Loop
   useFrame((stateContext, delta) => {
@@ -142,13 +152,13 @@ const HumanHeadModel: React.FC<{ state: AvatarState; audioLevel: number }> = ({ 
 
     // State Adjustments
     if (state === 'LISTENING') {
-      targetRotX = 0.08; // attentive forward lean
+      targetRotX = 0.08;
       targetRotY = Math.sin(t * 1.5) * 0.03;
     } else if (state === 'THINKING') {
-      targetRotX = -0.05; // slight upward tilt
-      targetRotY = -0.12; // gazing thoughtfully to the side
+      targetRotX = -0.05;
+      targetRotY = -0.12;
     } else if (state === 'SLEEPING') {
-      targetRotX = 0.18; // head resting down
+      targetRotX = 0.18;
       targetRotY = 0;
     }
 
@@ -163,14 +173,14 @@ const HumanHeadModel: React.FC<{ state: AvatarState; audioLevel: number }> = ({ 
     if (blinkRef.current.nextBlink <= 0 && !blinkRef.current.isBlinking && state !== 'SLEEPING') {
       blinkRef.current.isBlinking = true;
       blinkRef.current.progress = 0;
-      blinkRef.current.nextBlink = 3.0 + Math.random() * 3.5; // Next blink in 3-6.5 seconds
+      blinkRef.current.nextBlink = 3.0 + Math.random() * 3.5;
     }
 
-    let eyelidScaleY = 0.05; // open
+    let eyelidScaleY = 0.05;
     if (state === 'SLEEPING') {
-      eyelidScaleY = 1.0; // closed
+      eyelidScaleY = 1.0;
     } else if (blinkRef.current.isBlinking) {
-      blinkRef.current.progress += delta * 12.0; // fast biological snap
+      blinkRef.current.progress += delta * 12.0;
       if (blinkRef.current.progress < Math.PI) {
         eyelidScaleY = Math.sin(blinkRef.current.progress);
       } else {
@@ -184,7 +194,7 @@ const HumanHeadModel: React.FC<{ state: AvatarState; audioLevel: number }> = ({ 
       rightEyelidRef.current.scale.y = THREE.MathUtils.lerp(rightEyelidRef.current.scale.y, eyelidScaleY, delta * 25.0);
     }
 
-    // 3. Natural Eye Saccades (Micro-gaze shifts)
+    // 3. Natural Eye Saccades
     saccadeRef.current.nextSaccade -= delta;
     if (saccadeRef.current.nextSaccade <= 0 && state !== 'SLEEPING') {
       saccadeRef.current.nextSaccade = 1.2 + Math.random() * 2.5;
@@ -205,10 +215,9 @@ const HumanHeadModel: React.FC<{ state: AvatarState; audioLevel: number }> = ({ 
     if (jawRef.current?.rotation) {
       let targetJawOpen = 0.0;
       if (state === 'SPEAKING') {
-        // Synthesize dynamic viseme oscillation mixed with audio level
         const syntheticViseme = Math.abs(Math.sin(t * 14.0) * Math.cos(t * 8.0));
         const effectiveLevel = Math.max(audioLevel, syntheticViseme * 0.7);
-        targetJawOpen = -effectiveLevel * 0.22; // jaw hinge rotates downward
+        targetJawOpen = -effectiveLevel * 0.22;
       }
       jawRef.current.rotation.x = THREE.MathUtils.lerp(jawRef.current.rotation.x, targetJawOpen, delta * 22.0);
     }
@@ -236,7 +245,7 @@ const HumanHeadModel: React.FC<{ state: AvatarState; audioLevel: number }> = ({ 
     <group ref={headGroupRef} position={[0, -0.1, 0]}>
       {/* ----------------- UPPER HEAD & CRANIUM ----------------- */}
       <group position={[0, 0, 0]}>
-        {/* Cranium Base Mesh (Smooth Translucent Silver) */}
+        {/* Cranium Base Mesh */}
         <mesh position={[0, 0.45, -0.05]} material={holographicSkinMat}>
           <sphereGeometry args={[0.82, 36, 36, 0, Math.PI * 2, 0, Math.PI * 0.7]} />
         </mesh>
@@ -253,7 +262,7 @@ const HumanHeadModel: React.FC<{ state: AvatarState; audioLevel: number }> = ({ 
           <boxGeometry args={[0.855, 0.425, 0.455]} />
         </mesh>
 
-        {/* Cheekbones (Anatomical Zygomatic Arches) */}
+        {/* Cheekbones */}
         <mesh position={[-0.48, 0.02, 0.38]} rotation={[0.1, 0.3, -0.1]} material={holographicSkinMat}>
           <boxGeometry args={[0.28, 0.32, 0.38]} />
         </mesh>
@@ -277,25 +286,20 @@ const HumanHeadModel: React.FC<{ state: AvatarState; audioLevel: number }> = ({ 
         {/* Left Eye Assembly */}
         <group position={[-0.28, 0.12, 0.52]}>
           <group ref={leftEyeRef}>
-            {/* Sclera & Iris Globe */}
             <mesh material={eyeMaterial}>
               <sphereGeometry args={[0.11, 24, 24]} />
             </mesh>
-            {/* Pupil */}
             <mesh position={[0, 0, 0.095]} material={pupilMaterial}>
               <circleGeometry args={[0.042, 24]} />
             </mesh>
-            {/* Cornea Glow Ring */}
             <mesh position={[0, 0, 0.096]}>
               <ringGeometry args={[0.045, 0.085, 24]} />
-              <meshBasicMaterial color="#FFFFFF" transparent opacity={0.5} />
+              <meshBasicMaterial color={cfg.corneaGlow} transparent opacity={0.65} />
             </mesh>
           </group>
-          {/* Anatomical Eyelid Blinker */}
           <mesh ref={leftEyelidRef} position={[0, 0.01, 0.06]} material={chromeTrimMat}>
             <sphereGeometry args={[0.122, 16, 16, 0, Math.PI * 2, 0, Math.PI * 0.5]} />
           </mesh>
-          {/* Eyebrow Brow Ridge */}
           <mesh position={[0, 0.14, 0.05]} rotation={[0, 0, -0.08]} material={chromeTrimMat}>
             <boxGeometry args={[0.32, 0.035, 0.05]} />
           </mesh>
@@ -312,7 +316,7 @@ const HumanHeadModel: React.FC<{ state: AvatarState; audioLevel: number }> = ({ 
             </mesh>
             <mesh position={[0, 0, 0.096]}>
               <ringGeometry args={[0.045, 0.085, 24]} />
-              <meshBasicMaterial color="#FFFFFF" transparent opacity={0.5} />
+              <meshBasicMaterial color={cfg.corneaGlow} transparent opacity={0.65} />
             </mesh>
           </group>
           <mesh ref={rightEyelidRef} position={[0, 0.01, 0.06]} material={chromeTrimMat}>
@@ -322,109 +326,98 @@ const HumanHeadModel: React.FC<{ state: AvatarState; audioLevel: number }> = ({ 
             <boxGeometry args={[0.32, 0.035, 0.05]} />
           </mesh>
         </group>
-
-        {/* Ears (Architectural Audio Sensors) */}
-        <mesh position={[-0.78, 0.05, 0.0]} rotation={[0, 0.2, 0.1]} material={chromeTrimMat}>
-          <boxGeometry args={[0.06, 0.32, 0.16]} />
-        </mesh>
-        <mesh position={[0.78, 0.05, 0.0]} rotation={[0, -0.2, -0.1]} material={chromeTrimMat}>
-          <boxGeometry args={[0.06, 0.32, 0.16]} />
-        </mesh>
       </group>
 
-      {/* ----------------- LOWER JAW & MOUTH HINGE ----------------- */}
-      <group ref={jawRef} position={[0, -0.25, 0.28]}>
-        {/* Chin & Mandible Base */}
-        <mesh position={[0, -0.22, 0.22]} material={holographicSkinMat}>
-          <boxGeometry args={[0.42, 0.26, 0.42]} />
+      {/* ----------------- ARTICULATED JAW & LOWER MANDIBLE ----------------- */}
+      <group ref={jawRef} position={[0, -0.22, 0.28]}>
+        <mesh position={[0, -0.24, 0.26]} material={chromeTrimMat}>
+          <boxGeometry args={[0.42, 0.14, 0.34]} />
         </mesh>
-        <mesh position={[0, -0.22, 0.22]} material={wireframeLatticeMat}>
-          <boxGeometry args={[0.425, 0.265, 0.425]} />
+        <mesh position={[-0.38, -0.14, 0.02]} rotation={[-0.2, 0.2, -0.2]} material={holographicSkinMat}>
+          <boxGeometry args={[0.16, 0.24, 0.38]} />
         </mesh>
-
-        {/* Lower Lip Articulator */}
+        <mesh position={[0.38, -0.14, 0.02]} rotation={[-0.2, -0.2, 0.2]} material={holographicSkinMat}>
+          <boxGeometry args={[0.16, 0.24, 0.38]} />
+        </mesh>
         <mesh position={[0, -0.06, 0.32]} material={chromeTrimMat}>
-          <boxGeometry args={[0.3, 0.055, 0.11]} />
-        </mesh>
-
-        {/* Jawline Lateral Edges */}
-        <mesh position={[-0.26, -0.15, 0.05]} rotation={[0.4, 0.4, -0.3]} material={chromeTrimMat}>
-          <boxGeometry args={[0.1, 0.28, 0.38]} />
-        </mesh>
-        <mesh position={[0.26, -0.15, 0.05]} rotation={[0.4, -0.4, 0.3]} material={chromeTrimMat}>
-          <boxGeometry args={[0.1, 0.28, 0.38]} />
+          <boxGeometry args={[0.26, 0.045, 0.08]} />
         </mesh>
       </group>
 
-      {/* ----------------- NECK & HOLOGRAPHIC COLLAR ----------------- */}
-      <group position={[0, -0.72, 0.05]}>
-        {/* Cervical Spine Column */}
-        <mesh material={chromeTrimMat}>
-          <cylinderGeometry args={[0.26, 0.35, 0.52, 16]} />
-        </mesh>
-        {/* Holographic Wireframe Collar */}
-        <mesh position={[0, -0.2, 0]} material={wireframeLatticeMat}>
-          <cylinderGeometry args={[0.62, 0.85, 0.24, 24]} />
-        </mesh>
-      </group>
+      {/* ----------------- NEURAL SYNAPSE CORE ----------------- */}
+      <points ref={neuralCoreRef} geometry={neuralGeo} material={neuralMat} />
 
-      {/* ----------------- INTERNAL NEURAL SYNAPSE CORE ----------------- */}
-      <primitive ref={neuralCoreRef} object={neuralGeo} />
+      {/* ----------------- AMBIENT HOLOGRAPHIC PARTICLES ----------------- */}
+      <points ref={particlesRef} geometry={ambientGeo} material={ambientMat} />
 
-      {/* ----------------- HOLOGRAPHIC ORBITAL RINGS ----------------- */}
+      {/* ----------------- ORBITAL TACTICAL RINGS ----------------- */}
       <group ref={haloRingsRef} position={[0, 0.2, 0]}>
-        <mesh rotation={[Math.PI / 3, 0, 0]}>
-          <torusGeometry args={[1.35, 0.012, 16, 64]} />
-          <meshBasicMaterial color="#FFFFFF" transparent opacity={0.35} />
+        <mesh rotation={[Math.PI / 2.3, 0.1, 0]}>
+          <torusGeometry args={[1.35, 0.008, 16, 64]} />
+          <meshBasicMaterial color={cfg.wireframeColor} transparent opacity={0.35} />
         </mesh>
-        <mesh rotation={[-Math.PI / 4, Math.PI / 5, 0]}>
-          <torusGeometry args={[1.5, 0.008, 16, 64]} />
-          <meshBasicMaterial color="#C8C8C8" transparent opacity={0.25} />
+        <mesh rotation={[Math.PI / 1.7, -0.2, 0]}>
+          <torusGeometry args={[1.5, 0.006, 16, 64]} />
+          <meshBasicMaterial color={cfg.corneaGlow} transparent opacity={0.25} />
         </mesh>
       </group>
-
-      {/* ----------------- AMBIENT POINT CLOUD PARTICLES ----------------- */}
-      <primitive ref={particlesRef} object={ambientGeo} />
     </group>
   );
 };
 
 // -------------------------------------------------------------
-// Interactive 3D Avatar Scene Canvas with Lighting
+// Exported Responsive 3D Canvas Avatar Component
 // -------------------------------------------------------------
 export const JarvisAvatar: React.FC<JarvisAvatarProps> = ({
   state = 'IDLE',
   audioLevel = 0,
   interactive = true,
-  className = 'w-full h-full min-h-[420px]'
+  className = '',
+  themeOverride,
 }) => {
+  let contextTheme: ThemeDefinition | undefined;
+  try {
+    const { effectiveTheme } = useTheme();
+    contextTheme = effectiveTheme;
+  } catch {}
+
+  const theme = themeOverride || contextTheme || THEMES[DEFAULT_THEME_ID];
+  const cfg = theme.avatar3D;
+
   return (
-    <div className={`relative ${className} select-none overflow-hidden rounded-3xl bg-[#050505] border border-white/10 shadow-mono-glow`}>
+    <div
+      className={`relative ${className} select-none overflow-hidden rounded-3xl border transition-all duration-500`}
+      style={{
+        backgroundColor: cfg.canvasBg,
+        borderColor: theme.colors.border,
+        boxShadow: theme.colors.glowShadow,
+      }}
+    >
       {/* 3D WebGL Canvas */}
       <Canvas
         camera={{ position: [0, 0.15, 2.8], fov: 42 }}
         gl={{ antialias: true, alpha: true }}
       >
-        <color attach="background" args={['#050505']} />
+        <color attach="background" args={[cfg.canvasBg]} />
 
-        {/* Studio Three-Point Monochrome Lighting */}
-        <ambientLight intensity={0.45} />
+        {/* Studio Three-Point Themed Lighting */}
+        <ambientLight intensity={0.48} />
         
-        {/* Key Light (Pure White Top-Right) */}
-        <directionalLight position={[2.5, 3.5, 2.0]} intensity={1.5} color="#FFFFFF" />
+        {/* Key Light */}
+        <directionalLight position={[2.5, 3.5, 2.0]} intensity={1.6} color={cfg.keyLightColor} />
         
-        {/* Fill Light (Soft Silver Left) */}
-        <directionalLight position={[-2.5, 1.0, 1.5]} intensity={0.8} color="#C8C8C8" />
+        {/* Fill Light */}
+        <directionalLight position={[-2.5, 1.0, 1.5]} intensity={0.9} color={cfg.fillLightColor} />
         
         {/* Rim / Back Light (High-Contrast Silhouette Edge) */}
-        <directionalLight position={[0, -2.0, -2.5]} intensity={2.2} color="#FFFFFF" />
+        <directionalLight position={[0, -2.0, -2.5]} intensity={2.4} color={cfg.rimLightColor} />
         
         {/* Internal Neural Light Source */}
-        <pointLight position={[0, 0.35, 0]} intensity={1.8} distance={2.5} color="#FFFFFF" />
+        <pointLight position={[0, 0.35, 0]} intensity={2.0} distance={2.5} color={cfg.pointLightColor} />
 
         {/* Head Model with Dynamic Float */}
         <Float speed={1.8} rotationIntensity={0.2} floatIntensity={0.3}>
-          <HumanHeadModel state={state} audioLevel={audioLevel} />
+          <HumanHeadModel state={state} audioLevel={audioLevel} theme={theme} />
         </Float>
 
         {interactive && (
@@ -440,15 +433,39 @@ export const JarvisAvatar: React.FC<JarvisAvatarProps> = ({
       </Canvas>
 
       {/* Overlay Status Pill in Top-Left */}
-      <div className="absolute top-4 left-4 z-10 flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/15 backdrop-blur-md">
-        <span className={`w-2 h-2 rounded-full ${state === 'SPEAKING' ? 'bg-white animate-ping' : (state === 'LISTENING' ? 'bg-white animate-pulse' : 'bg-gray-400')}`} />
-        <span className="text-[11px] font-mono tracking-widest text-white uppercase">
-          JARVIS // {state}
+      <div
+        className="absolute top-4 left-4 z-10 flex items-center gap-2 px-3 py-1.5 rounded-full border backdrop-blur-md transition-all duration-300"
+        style={{
+          backgroundColor: theme.colors.panelBg,
+          borderColor: theme.colors.border,
+        }}
+      >
+        <span
+          className={`w-2 h-2 rounded-full ${
+            state === 'SPEAKING'
+              ? 'animate-ping'
+              : state === 'LISTENING'
+              ? 'animate-pulse'
+              : ''
+          }`}
+          style={{ backgroundColor: theme.colors.accent }}
+        />
+        <span
+          className="text-[11px] font-mono tracking-widest uppercase font-bold"
+          style={{ color: theme.colors.text }}
+        >
+          {theme.name} // {state}
         </span>
       </div>
 
       {/* Audio Reactive Waveform Indicator in Bottom */}
-      <div className="absolute bottom-4 inset-x-4 z-10 flex items-center justify-between px-4 py-2 rounded-2xl bg-black/60 border border-white/10 backdrop-blur-md">
+      <div
+        className="absolute bottom-4 inset-x-4 z-10 flex items-center justify-between px-4 py-2 rounded-2xl border backdrop-blur-md transition-all duration-300"
+        style={{
+          backgroundColor: theme.colors.panelBg,
+          borderColor: theme.colors.border,
+        }}
+      >
         <div className="flex items-center gap-1.5">
           {[...Array(12)].map((_, i) => {
             const height = state === 'SPEAKING' 
@@ -457,13 +474,19 @@ export const JarvisAvatar: React.FC<JarvisAvatarProps> = ({
             return (
               <span
                 key={i}
-                className="w-1 bg-white/80 rounded-full transition-all duration-75"
-                style={{ height: `${height}px` }}
+                className="w-1 rounded-full transition-all duration-75"
+                style={{
+                  height: `${height}px`,
+                  backgroundColor: theme.colors.accent,
+                }}
               />
             );
           })}
         </div>
-        <div className="text-[10px] font-mono tracking-wider text-gray-400 uppercase">
+        <div
+          className="text-[10px] font-mono tracking-wider uppercase font-semibold"
+          style={{ color: theme.colors.textMuted }}
+        >
           {state === 'SPEAKING' ? 'VOCAL SYNTHESIS ACTIVE' : (state === 'LISTENING' ? 'AURAL SENSORS OPEN' : 'NEURAL IDLE')}
         </div>
       </div>

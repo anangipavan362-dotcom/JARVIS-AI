@@ -13,6 +13,7 @@ import {
 import { ApiClient } from '../services/api';
 import { UserSettings } from '../types';
 import { NeonButton } from '../components/common/NeonButton';
+import { ThemeGallery } from '../components/theme/ThemeGallery';
 import { sound } from '../utils/sound';
 
 export const SettingsPage: React.FC = () => {
@@ -253,103 +254,109 @@ export const SettingsPage: React.FC = () => {
         )}
 
         {/* APPEARANCE TAB */}
-        {activeTab === 'appearance' && settings && (
-          <div className="space-y-6">
-            <div>
+        {activeTab === 'appearance' && (
+          <div className="space-y-8">
+            {/* Multi-Theme Selection Gallery */}
+            <ThemeGallery />
+
+            {/* Performance, Motion, & Holographic Tuning */}
+            <div className="pt-6 border-t border-white/10">
               <h3 className="text-sm font-hud font-bold text-white uppercase tracking-wider mb-2">
-                HUD VISUAL THEME & INTENSITY
+                HOLOGRAPHIC & PERFORMANCE TUNING
               </h3>
               <p className="text-xs font-mono text-gray-400 mb-4">
-                Adjust holographic glow, particle matrices, and HUD density.
+                Adjust 3D rendering parameters, particle density, and motion sensitivity.
               </p>
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-mono">
-              <div>
-                <label className="block text-gray-400 mb-1">COLOR MATRIX THEME:</label>
-                <select
-                  value={settings.theme}
-                  onChange={(e) => handleUpdate({ theme: e.target.value })}
-                  className="w-full px-3 py-2 bg-black/60 border border-white/10 rounded text-white focus:outline-none"
-                >
-                  <option value="jarvis_dark">JARVIS Monochrome (Deep Black / Silver White)</option>
-                  <option value="midnight_blue">Midnight Blue (Deep Space Navy)</option>
-                  <option value="high_contrast">High Contrast Cyber</option>
-                </select>
-              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs font-mono">
+                <div>
+                  <label className="block text-gray-400 mb-1">GLOW INTENSITY:</label>
+                  <select
+                    value={settings?.glow_intensity || 'high'}
+                    onChange={(e) => handleUpdate({ glow_intensity: e.target.value })}
+                    className="w-full px-3 py-2 bg-black/60 border border-white/10 rounded text-white focus:outline-none"
+                  >
+                    <option value="high">High Luminous Aura</option>
+                    <option value="normal">Standard Hologram</option>
+                    <option value="low">Subtle Minimal</option>
+                  </select>
+                </div>
 
-              <div>
-                <label className="block text-gray-400 mb-1">GLOW INTENSITY:</label>
-                <select
-                  value={settings.glow_intensity}
-                  onChange={(e) => handleUpdate({ glow_intensity: e.target.value })}
-                  className="w-full px-3 py-2 bg-black/60 border border-white/10 rounded text-white focus:outline-none"
-                >
-                  <option value="high">High Luminous Aura</option>
-                  <option value="normal">Standard Hologram</option>
-                  <option value="low">Subtle Minimal</option>
-                </select>
-              </div>
+                <div>
+                  <label className="block text-gray-400 mb-1">3D HOLOGRAPHIC CORE:</label>
+                  <select
+                    defaultValue={localStorage.getItem('jarvis_3d_enabled') || 'enabled'}
+                    onChange={(e) => {
+                      localStorage.setItem('jarvis_3d_enabled', e.target.value);
+                      sound.playClick();
+                    }}
+                    className="w-full px-3 py-2 bg-black/60 border border-white/10 rounded text-white focus:outline-none"
+                  >
+                    <option value="enabled">Enabled (WebGL 3D Core)</option>
+                    <option value="disabled">Disabled (Lightweight 2D Mode)</option>
+                  </select>
+                </div>
 
-              <div>
-                <label className="block text-gray-400 mb-1">3D HOLOGRAPHIC RENDERING:</label>
-                <select
-                  defaultValue={localStorage.getItem('jarvis_3d_enabled') || 'enabled'}
-                  onChange={(e) => {
-                    localStorage.setItem('jarvis_3d_enabled', e.target.value);
-                    sound.playClick();
-                  }}
-                  className="w-full px-3 py-2 bg-black/60 border border-white/10 rounded text-white focus:outline-none"
-                >
-                  <option value="enabled">Enabled (WebGL 3D Core)</option>
-                  <option value="disabled">Disabled (Lightweight 2D Mode)</option>
-                </select>
-              </div>
+                <div>
+                  <label className="block text-gray-400 mb-1">PERFORMANCE MODE:</label>
+                  <select
+                    defaultValue={localStorage.getItem('jarvis_perf_mode') || 'high'}
+                    onChange={(e) => {
+                      localStorage.setItem('jarvis_perf_mode', e.target.value);
+                      sound.playClick();
+                    }}
+                    className="w-full px-3 py-2 bg-black/60 border border-white/10 rounded text-white focus:outline-none"
+                  >
+                    <option value="high">High Fidelity (60 FPS)</option>
+                    <option value="battery">Battery Saver (Optimized FPS)</option>
+                  </select>
+                </div>
 
-              <div>
-                <label className="block text-gray-400 mb-1">PERFORMANCE MODE:</label>
-                <select
-                  defaultValue={localStorage.getItem('jarvis_perf_mode') || 'high'}
-                  onChange={(e) => {
-                    localStorage.setItem('jarvis_perf_mode', e.target.value);
-                    sound.playClick();
-                  }}
-                  className="w-full px-3 py-2 bg-black/60 border border-white/10 rounded text-white focus:outline-none"
-                >
-                  <option value="high">High Fidelity (Full Particle Matrix)</option>
-                  <option value="battery">Battery Saver (Optimized FPS)</option>
-                </select>
-              </div>
+                <div>
+                  <label className="block text-gray-400 mb-1">MOTION SENSITIVITY:</label>
+                  <select
+                    defaultValue={localStorage.getItem('jarvis_motion_mode') || 'standard'}
+                    onChange={(e) => {
+                      localStorage.setItem('jarvis_motion_mode', e.target.value);
+                      sound.playClick();
+                    }}
+                    className="w-full px-3 py-2 bg-black/60 border border-white/10 rounded text-white focus:outline-none"
+                  >
+                    <option value="standard">Full Dynamic Float</option>
+                    <option value="reduced">Reduced Motion (HP Victus / Low GPU)</option>
+                  </select>
+                </div>
 
-              <div>
-                <label className="block text-gray-400 mb-1">ANIMATION INTENSITY:</label>
-                <select
-                  defaultValue={localStorage.getItem('jarvis_anim_intensity') || 'high'}
-                  onChange={(e) => {
-                    localStorage.setItem('jarvis_anim_intensity', e.target.value);
-                    sound.playClick();
-                  }}
-                  className="w-full px-3 py-2 bg-black/60 border border-white/10 rounded text-white focus:outline-none"
-                >
-                  <option value="high">Dynamic Kinetic Orbitals</option>
-                  <option value="balanced">Balanced Motion</option>
-                  <option value="minimal">Minimal Ambient</option>
-                </select>
-              </div>
+                <div>
+                  <label className="block text-gray-400 mb-1">ANIMATION INTENSITY:</label>
+                  <select
+                    defaultValue={localStorage.getItem('jarvis_anim_intensity') || 'high'}
+                    onChange={(e) => {
+                      localStorage.setItem('jarvis_anim_intensity', e.target.value);
+                      sound.playClick();
+                    }}
+                    className="w-full px-3 py-2 bg-black/60 border border-white/10 rounded text-white focus:outline-none"
+                  >
+                    <option value="high">Dynamic Kinetic Orbitals</option>
+                    <option value="balanced">Balanced Motion</option>
+                    <option value="minimal">Minimal Ambient</option>
+                  </select>
+                </div>
 
-              <div>
-                <label className="block text-gray-400 mb-1">INTERFACE SOUND EFFECTS:</label>
-                <select
-                  defaultValue={localStorage.getItem('jarvis_sound_enabled') || 'true'}
-                  onChange={(e) => {
-                    localStorage.setItem('jarvis_sound_enabled', e.target.value);
-                    sound.playClick();
-                  }}
-                  className="w-full px-3 py-2 bg-black/60 border border-white/10 rounded text-white focus:outline-none"
-                >
-                  <option value="true">Active (Tactile Audio Feedback)</option>
-                  <option value="false">Muted (Silent Protocol)</option>
-                </select>
+                <div>
+                  <label className="block text-gray-400 mb-1">INTERFACE SOUND EFFECTS:</label>
+                  <select
+                    defaultValue={localStorage.getItem('jarvis_sound_enabled') || 'true'}
+                    onChange={(e) => {
+                      localStorage.setItem('jarvis_sound_enabled', e.target.value);
+                      sound.playClick();
+                    }}
+                    className="w-full px-3 py-2 bg-black/60 border border-white/10 rounded text-white focus:outline-none"
+                  >
+                    <option value="true">Active (Tactile Audio Feedback)</option>
+                    <option value="false">Muted (Silent Protocol)</option>
+                  </select>
+                </div>
               </div>
             </div>
           </div>

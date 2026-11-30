@@ -1,6 +1,7 @@
 ﻿import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { useTheme } from '../../context/ThemeContext';
 
 interface ParticleFieldProps {
   count?: number;
@@ -11,11 +12,19 @@ interface ParticleFieldProps {
 
 export const ParticleField: React.FC<ParticleFieldProps> = ({
   count = 250,
-  color = '#00E5FF',
+  color,
   speed = 0.2,
   radius = 12
 }) => {
   const pointsRef = useRef<THREE.Points>(null);
+
+  let themeAccent = '#00E5FF';
+  try {
+    const { effectiveTheme } = useTheme();
+    themeAccent = effectiveTheme.colors.accent;
+  } catch {}
+
+  const activeColor = color || themeAccent;
 
   // Generate randomized positions and velocities in 3D sphere
   const [positions, velocities] = useMemo(() => {
@@ -75,7 +84,7 @@ export const ParticleField: React.FC<ParticleFieldProps> = ({
       </bufferGeometry>
       <pointsMaterial
         size={0.06}
-        color={color}
+        color={activeColor}
         transparent
         opacity={0.65}
         blending={THREE.AdditiveBlending}
