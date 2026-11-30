@@ -61,6 +61,37 @@ def get_current_user(
     return user
 
 
+def get_optional_current_user(
+    auth_header: Optional[HTTPAuthorizationCredentials] = Depends(security),
+    access_token: Optional[str] = Cookie(None),
+    db: Session = Depends(get_db)
+) -> Optional[User]:
+    token = None
+    if auth_header and auth_header.credentials:
+        token = auth_header.credentials
+    elif access_token:
+        token = access_token
+
+    if not token:
+        return None
+
+    payload = decode_access_token(token)
+    if not payload:
+        return None
+
+    user_id = payload.get("sub")
+    if not user_id:
+        return None
+
+    try:
+        user = db.query(User).filter(User.id == int(user_id)).first()
+        if user and user.is_active:
+            return user
+    except Exception:
+        pass
+    return None
+
+
 def get_current_admin(
     current_user: User = Depends(get_current_user)
 ) -> User:

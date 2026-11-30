@@ -67,10 +67,10 @@ export const SportsPage: React.FC = () => {
 
         <div className="flex items-center gap-2">
           <span
-            className={`px-3 py-1 rounded text-xs font-hud font-bold border uppercase ${
+            className={`px-3 py-1 rounded-full text-xs font-hud font-bold border uppercase transition-all ${
               statusText === 'ONLINE'
-                ? 'bg-white/5 border-green-400 text-gray-200'
-                : 'bg-red-950/60 border-red-400 text-red-300'
+                ? 'bg-white/10 border-white/40 text-white shadow-[0_0_15px_rgba(255,255,255,0.2)]'
+                : 'bg-black/80 border-white/20 text-gray-400'
             }`}
           >
             {statusText}

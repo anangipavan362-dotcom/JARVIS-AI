@@ -3,12 +3,12 @@ import asyncio
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
-from typing import List
+from typing import List, Optional
 
 from app.database import get_db
 from app.models import User, Conversation, Message, Memory
 from app.schemas import AIChatRequest, AIChatResponse, AISummarizeRequest
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import get_current_user, get_optional_current_user
 from app.services.ai_service import ai_service
 from app.services.activity_service import activity_service
 
@@ -18,9 +18,23 @@ router = APIRouter(prefix="/api/ai", tags=["AI Core"])
 @router.post("/chat", response_model=AIChatResponse)
 async def chat(
     payload: AIChatRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: Optional[User] = Depends(get_optional_current_user),
     db: Session = Depends(get_db)
 ):
+    if not current_user:
+        # Seamlessly support visitors & landing page interactive prompt directives
+        ai_result = await ai_service.generate_response(
+            message=payload.message,
+            history=[],
+            memories=[]
+        )
+        return AIChatResponse(
+            response=ai_result["response"],
+            conversation_id=1,
+            is_demo=ai_result["is_demo"],
+            model=ai_result["model"]
+        )
+
     convo = None
     if payload.conversation_id:
         convo = db.query(Conversation).filter(
