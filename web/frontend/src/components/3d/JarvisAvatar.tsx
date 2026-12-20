@@ -1,6 +1,6 @@
-import React, { useRef, useMemo } from 'react';
+import React, { useRef, useMemo, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Float, OrbitControls } from '@react-three/drei';
+import { Float, OrbitControls, Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 import { useTheme } from '../../context/ThemeContext';
 import { THEMES, DEFAULT_THEME_ID, ThemeDefinition } from '../../theme/themes';
@@ -13,6 +13,7 @@ interface JarvisAvatarProps {
   interactive?: boolean;
   className?: string;
   themeOverride?: ThemeDefinition;
+  avatarModeOverride?: 'ironman' | 'human';
 }
 
 // -------------------------------------------------------------
@@ -366,6 +367,569 @@ const HumanHeadModel: React.FC<{ state: AvatarState; audioLevel: number; theme: 
 };
 
 // -------------------------------------------------------------
+// Iconic Iron Man Mark VII / Mark 85 Sculpted 3D Helmet Model
+// -------------------------------------------------------------
+const getIronManPalette = (theme: ThemeDefinition) => {
+  const cfg = theme.avatar3D;
+  switch (theme.id) {
+    case 'war_machine':
+      return { shell: '#2B313B', faceplate: '#7E8A99', eye: '#FF1744', eyeCore: '#FFE5E9', accent: '#FF1744' };
+    case 'titanium_core':
+      return { shell: '#546E7A', faceplate: '#CFD8DC', eye: '#00B0FF', eyeCore: '#E1F5FE', accent: '#00B0FF' };
+    case 'golden_sentinel':
+      return { shell: '#9A6B16', faceplate: '#F5CE5E', eye: '#FFE082', eyeCore: '#FFFDE7', accent: '#FFB300' };
+    case 'arctic_reactor':
+      return { shell: '#B0BEC5', faceplate: '#F5F7FA', eye: '#00E5FF', eyeCore: '#E0F7FA', accent: '#00E5FF' };
+    case 'dark_reactor':
+      return { shell: '#261417', faceplate: '#751F24', eye: '#FF1744', eyeCore: '#FFD6DC', accent: '#FF1744' };
+    case 'hologram_intelligence':
+      return { shell: '#0B5E8A', faceplate: '#38BDF8', eye: '#E0F7FA', eyeCore: '#FFFFFF', accent: '#00E5FF' };
+    case 'platinum_edition':
+      return { shell: '#6E7278', faceplate: '#E8EAED', eye: '#FFFFFF', eyeCore: '#FFFFFF', accent: '#E5E5E5' };
+    case 'stark_holographic':
+    default:
+      return { shell: '#B71C1C', faceplate: '#E6BE4C', eye: '#00E5FF', eyeCore: '#FFFFFF', accent: cfg.corneaGlow || '#00E5FF' };
+  }
+};
+
+const IronManHelmetModel: React.FC<{ state: AvatarState; audioLevel: number; theme: ThemeDefinition }> = ({
+  state,
+  audioLevel,
+  theme,
+}) => {
+  const helmetGroupRef = useRef<THREE.Group>(null);
+  const jawRef = useRef<THREE.Group>(null);
+  const eyeGlowLightRef = useRef<THREE.PointLight>(null);
+  const haloRingsRef = useRef<THREE.Group>(null);
+  const sparkParticlesRef = useRef<THREE.Points>(null);
+
+  const cfg = theme.avatar3D;
+  const palette = useMemo(() => getIronManPalette(theme), [theme]);
+
+  // 1. Sculpted Extruded Geometries (Classic Mark VII Silhouette)
+  const geometries = useMemo(() => {
+    // Main Gold Faceplate Mask Shield
+    const maskShape = new THREE.Shape();
+    maskShape.moveTo(0, 0.56);
+    maskShape.bezierCurveTo(0.18, 0.56, 0.34, 0.48, 0.39, 0.34);
+    maskShape.lineTo(0.41, 0.14);
+    maskShape.lineTo(0.36, -0.02);
+    maskShape.lineTo(0.31, -0.22);
+    maskShape.lineTo(0.18, -0.34);
+    maskShape.lineTo(0.08, -0.36);
+    maskShape.lineTo(-0.08, -0.36);
+    maskShape.lineTo(-0.18, -0.34);
+    maskShape.lineTo(-0.31, -0.22);
+    maskShape.lineTo(-0.36, -0.02);
+    maskShape.lineTo(-0.41, 0.14);
+    maskShape.lineTo(-0.39, 0.34);
+    maskShape.bezierCurveTo(-0.34, 0.48, -0.18, 0.56, 0, 0.56);
+    const maskGeo = new THREE.ExtrudeGeometry(maskShape, {
+      depth: 0.14,
+      bevelEnabled: true,
+      bevelThickness: 0.045,
+      bevelSize: 0.032,
+      bevelSegments: 4,
+    });
+    maskGeo.computeVertexNormals();
+
+    // Raised Forehead Crown Panel
+    const foreheadShape = new THREE.Shape();
+    foreheadShape.moveTo(-0.14, 0.57);
+    foreheadShape.lineTo(0.14, 0.57);
+    foreheadShape.lineTo(0.28, 0.34);
+    foreheadShape.lineTo(0.06, 0.25);
+    foreheadShape.lineTo(0, 0.22);
+    foreheadShape.lineTo(-0.06, 0.25);
+    foreheadShape.lineTo(-0.28, 0.34);
+    foreheadShape.closePath();
+    const foreheadGeo = new THREE.ExtrudeGeometry(foreheadShape, {
+      depth: 0.055,
+      bevelEnabled: true,
+      bevelThickness: 0.02,
+      bevelSize: 0.015,
+      bevelSegments: 3,
+    });
+    foreheadGeo.computeVertexNormals();
+
+    // Red Helmet Side Cowl Cheeks (Wraps around mask left & right)
+    const makeSideCowl = (dir: 1 | -1) => {
+      const s = new THREE.Shape();
+      s.moveTo(dir * 0.34, 0.50);
+      s.bezierCurveTo(dir * 0.52, 0.44, dir * 0.58, 0.24, dir * 0.56, 0.02);
+      s.lineTo(dir * 0.50, -0.24);
+      s.lineTo(dir * 0.31, -0.38);
+      s.lineTo(dir * 0.26, -0.24);
+      s.lineTo(dir * 0.35, -0.02);
+      s.lineTo(dir * 0.40, 0.16);
+      s.lineTo(dir * 0.37, 0.36);
+      s.closePath();
+      const g = new THREE.ExtrudeGeometry(s, {
+        depth: 0.36,
+        bevelEnabled: true,
+        bevelThickness: 0.03,
+        bevelSize: 0.022,
+        bevelSegments: 3,
+      });
+      g.computeVertexNormals();
+      return g;
+    };
+
+    // Sculpted Angular Cheek Plate
+    const makeCheek = (dir: 1 | -1) => {
+      const s = new THREE.Shape();
+      s.moveTo(dir * 0.09, 0.06);
+      s.lineTo(dir * 0.36, 0.08);
+      s.lineTo(dir * 0.34, -0.08);
+      s.lineTo(dir * 0.26, -0.21);
+      s.lineTo(dir * 0.10, -0.17);
+      s.closePath();
+      const g = new THREE.ExtrudeGeometry(s, {
+        depth: 0.07,
+        bevelEnabled: true,
+        bevelThickness: 0.022,
+        bevelSize: 0.014,
+        bevelSegments: 3,
+      });
+      g.computeVertexNormals();
+      return g;
+    };
+
+    // Iconic Slanted Trapezoidal Iron Man Eye Slit
+    const makeEyeSlit = (dir: 1 | -1, scale = 1.0) => {
+      const s = new THREE.Shape();
+      // Wide outer top corner angling down and inward fiercely
+      s.moveTo(dir * 0.085, 0.125 - (scale - 1) * 0.02);
+      s.lineTo(dir * 0.315, 0.188 + (scale - 1) * 0.03);
+      s.lineTo(dir * 0.305, 0.132 - (scale - 1) * 0.02);
+      s.lineTo(dir * 0.092, 0.088 - (scale - 1) * 0.03);
+      s.closePath();
+      const g = new THREE.ExtrudeGeometry(s, {
+        depth: 0.028,
+        bevelEnabled: false,
+      });
+      g.computeVertexNormals();
+      return g;
+    };
+
+    // Dark Eye Visor Socket Recess
+    const makeEyeSocket = (dir: 1 | -1) => {
+      const s = new THREE.Shape();
+      s.moveTo(dir * 0.065, 0.145);
+      s.lineTo(dir * 0.345, 0.215);
+      s.lineTo(dir * 0.330, 0.112);
+      s.lineTo(dir * 0.072, 0.065);
+      s.closePath();
+      return new THREE.ExtrudeGeometry(s, { depth: 0.035, bevelEnabled: false });
+    };
+
+    // Iconic Fierce Angled Brow Ridge
+    const makeBrow = (dir: 1 | -1) => {
+      const s = new THREE.Shape();
+      s.moveTo(dir * 0.035, 0.21);
+      s.lineTo(dir * 0.36, 0.29);
+      s.lineTo(dir * 0.36, 0.22);
+      s.lineTo(dir * 0.045, 0.145);
+      s.closePath();
+      return new THREE.ExtrudeGeometry(s, {
+        depth: 0.06,
+        bevelEnabled: true,
+        bevelThickness: 0.015,
+        bevelSize: 0.01,
+        bevelSegments: 2,
+      });
+    };
+
+    // Sculpted Nose Bridge Ridge
+    const noseShape = new THREE.Shape();
+    noseShape.moveTo(-0.048, 0.23);
+    noseShape.lineTo(0.048, 0.23);
+    noseShape.lineTo(0.072, -0.04);
+    noseShape.lineTo(0.042, -0.11);
+    noseShape.lineTo(-0.042, -0.11);
+    noseShape.lineTo(-0.072, -0.04);
+    noseShape.closePath();
+    const noseGeo = new THREE.ExtrudeGeometry(noseShape, {
+      depth: 0.085,
+      bevelEnabled: true,
+      bevelThickness: 0.02,
+      bevelSize: 0.012,
+      bevelSegments: 2,
+    });
+    noseGeo.computeVertexNormals();
+
+    // Sculpted Articulated Chin Plate
+    const chinShape = new THREE.Shape();
+    chinShape.moveTo(-0.22, -0.18);
+    chinShape.lineTo(0.22, -0.18);
+    chinShape.lineTo(0.18, -0.37);
+    chinShape.lineTo(0.09, -0.43);
+    chinShape.lineTo(-0.09, -0.43);
+    chinShape.lineTo(-0.18, -0.37);
+    chinShape.closePath();
+    const chinGeo = new THREE.ExtrudeGeometry(chinShape, {
+      depth: 0.11,
+      bevelEnabled: true,
+      bevelThickness: 0.028,
+      bevelSize: 0.018,
+      bevelSegments: 3,
+    });
+    chinGeo.computeVertexNormals();
+
+    // Center Helmet Red Forehead Crest Notch (sleek, flush with crown)
+    const crestShape = new THREE.Shape();
+    crestShape.moveTo(-0.072, 0.59);
+    crestShape.lineTo(0.072, 0.59);
+    crestShape.lineTo(0.056, 0.45);
+    crestShape.lineTo(0, 0.40);
+    crestShape.lineTo(-0.056, 0.45);
+    crestShape.closePath();
+    const crestGeo = new THREE.ExtrudeGeometry(crestShape, {
+      depth: 0.08,
+      bevelEnabled: true,
+      bevelThickness: 0.016,
+      bevelSize: 0.01,
+      bevelSegments: 2,
+    });
+    crestGeo.computeVertexNormals();
+
+    return {
+      maskGeo,
+      foreheadGeo,
+      leftCowlGeo: makeSideCowl(-1),
+      rightCowlGeo: makeSideCowl(1),
+      leftCheekGeo: makeCheek(-1),
+      rightCheekGeo: makeCheek(1),
+      leftSocketGeo: makeEyeSocket(-1),
+      rightSocketGeo: makeEyeSocket(1),
+      leftEyeGeo: makeEyeSlit(-1, 1.0),
+      rightEyeGeo: makeEyeSlit(1, 1.0),
+      leftEyeCoreGeo: makeEyeSlit(-1, 0.62),
+      rightEyeCoreGeo: makeEyeSlit(1, 0.62),
+      leftBrowGeo: makeBrow(-1),
+      rightBrowGeo: makeBrow(1),
+      noseGeo,
+      chinGeo,
+      crestGeo,
+    };
+  }, []);
+
+  // 2. Armor Materials (With crisp PBR response paired with studio Lightformers)
+  const armorShellMat = useMemo(() => {
+    return new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(palette.shell),
+      metalness: 0.78,
+      roughness: 0.24,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.14,
+      wireframe: cfg.skinWireframe,
+    });
+  }, [palette.shell, cfg.skinWireframe]);
+
+  const faceplateMat = useMemo(() => {
+    return new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(palette.faceplate),
+      metalness: 0.78,
+      roughness: 0.28,
+      clearcoat: 0.55,
+      clearcoatRoughness: 0.18,
+    });
+  }, [palette.faceplate]);
+
+  const darkSeamMat = useMemo(() => {
+    return new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#090A0E'),
+      metalness: 0.5,
+      roughness: 0.75,
+    });
+  }, []);
+
+  const eyeSlitMat = useMemo(() => {
+    const isError = state === 'ERROR';
+    const isSleeping = state === 'SLEEPING';
+    const emissiveColor = isError ? '#FF1744' : palette.eye;
+    return new THREE.MeshStandardMaterial({
+      color: new THREE.Color(emissiveColor),
+      emissive: new THREE.Color(emissiveColor),
+      emissiveIntensity: isSleeping ? 0.35 : isError ? 4.2 : 3.2,
+      roughness: 0.08,
+      metalness: 0.05,
+      toneMapped: false,
+    });
+  }, [palette.eye, state]);
+
+  const eyeCoreMat = useMemo(() => {
+    const isError = state === 'ERROR';
+    return new THREE.MeshBasicMaterial({
+      color: new THREE.Color(isError ? '#FFE0E5' : palette.eyeCore),
+      toneMapped: false,
+    });
+  }, [palette.eyeCore, state]);
+
+  const arcCollarMat = useMemo(() => {
+    return new THREE.MeshBasicMaterial({
+      color: new THREE.Color(palette.accent),
+      transparent: true,
+      opacity: 0.9,
+      toneMapped: false,
+    });
+  }, [palette.accent]);
+
+  const { sparksGeo, sparksMat } = useMemo(() => {
+    const count = 110;
+    const pos = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      pos[i * 3] = (Math.random() - 0.5) * 3.4;
+      pos[i * 3 + 1] = (Math.random() - 0.5) * 3.6;
+      pos[i * 3 + 2] = (Math.random() - 0.5) * 2.8;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({
+      color: palette.accent,
+      size: 0.022,
+      transparent: true,
+      opacity: 0.48,
+      blending: THREE.AdditiveBlending,
+    });
+    return { sparksGeo: geo, sparksMat: mat };
+  }, [palette.accent]);
+
+  // Animation Loop
+  useFrame((stateContext, delta) => {
+    const t = stateContext.clock.getElapsedTime();
+    if (!helmetGroupRef.current) return;
+
+    const breathingSpeed = state === 'SLEEPING' ? 1.0 : 1.7;
+    const breathingAmp = state === 'SLEEPING' ? 0.015 : 0.022;
+    const breathing = Math.sin(t * breathingSpeed) * breathingAmp;
+
+    let targetRotX = breathing - 0.02;
+    let targetRotY = Math.sin(t * 0.55) * 0.14; // Subtle heroic turn so bevels catch light
+    let targetRotZ = Math.cos(t * 0.42) * 0.02;
+
+    if (state === 'LISTENING') {
+      targetRotX = 0.05;
+      targetRotY = Math.sin(t * 1.3) * 0.05;
+    } else if (state === 'THINKING') {
+      targetRotX = -0.05;
+      targetRotY = -0.18;
+    } else if (state === 'SLEEPING') {
+      targetRotX = 0.22;
+      targetRotY = 0;
+    }
+
+    helmetGroupRef.current.rotation.x = THREE.MathUtils.lerp(helmetGroupRef.current.rotation.x, targetRotX, delta * 3.5);
+    helmetGroupRef.current.rotation.y = THREE.MathUtils.lerp(helmetGroupRef.current.rotation.y, targetRotY, delta * 3.5);
+    helmetGroupRef.current.rotation.z = THREE.MathUtils.lerp(helmetGroupRef.current.rotation.z, targetRotZ, delta * 3.5);
+
+    // Dynamic Eye Slits Reactor Pulse
+    if (eyeSlitMat) {
+      if (state === 'SPEAKING') {
+        const speech = Math.abs(Math.sin(t * 16.0) * Math.cos(t * 9.0));
+        const lvl = Math.max(audioLevel, speech * 0.75);
+        eyeSlitMat.emissiveIntensity = 2.6 + lvl * 3.6;
+        if (eyeGlowLightRef.current) eyeGlowLightRef.current.intensity = 0.65 + lvl * 1.1;
+      } else if (state === 'THINKING' || state === 'PROCESSING') {
+        const pulse = (Math.sin(t * 5.0) + 1.0) * 0.5;
+        eyeSlitMat.emissiveIntensity = 2.0 + pulse * 2.5;
+        if (eyeGlowLightRef.current) eyeGlowLightRef.current.intensity = 0.4 + pulse * 0.6;
+      } else if (state === 'SLEEPING') {
+        eyeSlitMat.emissiveIntensity = 0.35;
+        if (eyeGlowLightRef.current) eyeGlowLightRef.current.intensity = 0.1;
+      } else {
+        const idlePulse = (Math.sin(t * 2.0) + 1.0) * 0.5;
+        eyeSlitMat.emissiveIntensity = 2.8 + idlePulse * 0.8;
+        if (eyeGlowLightRef.current) eyeGlowLightRef.current.intensity = 0.42;
+      }
+    }
+
+    // Subtle Jaw Articulation When Speaking
+    if (jawRef.current) {
+      let targetJawY = 0;
+      let targetJawRot = 0;
+      if (state === 'SPEAKING') {
+        const viseme = Math.abs(Math.sin(t * 14.0) * Math.cos(t * 8.0));
+        const lvl = Math.max(audioLevel, viseme * 0.65);
+        targetJawY = -lvl * 0.032;
+        targetJawRot = lvl * 0.08;
+      }
+      jawRef.current.position.y = THREE.MathUtils.lerp(jawRef.current.position.y, targetJawY, delta * 20.0);
+      jawRef.current.rotation.x = THREE.MathUtils.lerp(jawRef.current.rotation.x, targetJawRot, delta * 20.0);
+    }
+
+    if (haloRingsRef.current) {
+      haloRingsRef.current.rotation.z += delta * 0.16;
+      haloRingsRef.current.rotation.y += delta * 0.11;
+    }
+    if (sparkParticlesRef.current) {
+      sparkParticlesRef.current.rotation.y += delta * 0.03;
+    }
+  });
+
+  return (
+    <group ref={helmetGroupRef} position={[0, -0.02, 0]} scale={[0.92, 0.92, 0.92]}>
+      {/* Subtle Eye Glow Point Light positioned clear of nose bridge */}
+      <pointLight
+        ref={eyeGlowLightRef}
+        position={[0, 0.18, 1.05]}
+        distance={2.2}
+        intensity={0.42}
+        color={state === 'ERROR' ? '#FF1744' : palette.eye}
+      />
+
+      {/* ---------------- 1. OUTER ARMOR HELMET SHELL (BACK & SIDES) ---------------- */}
+      {/* Back / Top Cranium Dome - Safely BEHIND z = +0.32 so Faceplate is 100% unobstructed */}
+      <mesh position={[0, 0.24, -0.18]} rotation={[-0.22, 0, 0]} scale={[0.95, 1.02, 0.92]} material={armorShellMat}>
+        <sphereGeometry args={[0.56, 40, 32, 0, Math.PI * 2, 0, Math.PI * 0.62]} />
+      </mesh>
+      {/* Lower Rear Skull Closure */}
+      <mesh position={[0, -0.02, -0.32]} scale={[0.92, 0.92, 0.85]} material={armorShellMat}>
+        <sphereGeometry args={[0.48, 32, 24]} />
+      </mesh>
+
+      {/* Low-Profile Sculpted Crown Center Ridge (hugs the helmet dome smoothly) */}
+      <mesh position={[0, 0.61, -0.08]} rotation={[-0.32, 0, 0]} scale={[1.0, 0.42, 1.0]} material={armorShellMat}>
+        <cylinderGeometry args={[0.09, 0.13, 0.62, 16]} />
+      </mesh>
+      {/* Subtle Crown Seam Strips */}
+      <mesh position={[-0.095, 0.59, -0.05]} rotation={[-0.32, 0, 0]} material={darkSeamMat}>
+        <boxGeometry args={[0.012, 0.04, 0.52]} />
+      </mesh>
+      <mesh position={[0.095, 0.59, -0.05]} rotation={[-0.32, 0, 0]} material={darkSeamMat}>
+        <boxGeometry args={[0.012, 0.04, 0.52]} />
+      </mesh>
+
+      {/* Red Forehead Crest Notch Center (flush with forehead top) */}
+      <mesh position={[0, 0.03, 0.34]} geometry={geometries.crestGeo} material={armorShellMat} />
+
+      {/* Left & Right Sculpted Side Armor Cowls */}
+      <mesh position={[0, 0, -0.14]} geometry={geometries.leftCowlGeo} material={armorShellMat} />
+      <mesh position={[0, 0, -0.14]} geometry={geometries.rightCowlGeo} material={armorShellMat} />
+
+      {/* Ear Transducer Hinge Discs */}
+      {([-1, 1] as const).map((dir) => (
+        <group
+          key={dir}
+          position={[dir * 0.56, 0.07, -0.04]}
+          rotation={[0, 0, dir === -1 ? Math.PI / 2 : -Math.PI / 2]}
+        >
+          <mesh material={faceplateMat}>
+            <cylinderGeometry args={[0.155, 0.155, 0.075, 32]} />
+          </mesh>
+          <mesh position={[0, 0.036, 0]} material={darkSeamMat}>
+            <cylinderGeometry args={[0.115, 0.115, 0.016, 32]} />
+          </mesh>
+          <mesh position={[0, 0.046, 0]} material={armorShellMat}>
+            <cylinderGeometry args={[0.075, 0.075, 0.02, 32]} />
+          </mesh>
+          <mesh position={[0, 0.056, 0]} material={arcCollarMat}>
+            <torusGeometry args={[0.092, 0.008, 12, 32]} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* ---------------- 2. SCULPTED GOLD FACEPLATE (PROUDLY IN FRONT) ---------------- */}
+      {/* Main Shield Mask */}
+      <mesh position={[0, 0, 0.22]} geometry={geometries.maskGeo} material={faceplateMat} />
+
+      {/* Forehead Beveled Crown Plate */}
+      <mesh position={[0, 0.01, 0.365]} geometry={geometries.foreheadGeo} material={faceplateMat} />
+      {/* Center Forehead Panel Seam Line */}
+      <mesh position={[0, 0.37, 0.445]} material={darkSeamMat}>
+        <boxGeometry args={[0.012, 0.16, 0.02]} />
+      </mesh>
+      {/* Side Temple Seam Lines */}
+      <mesh position={[-0.22, 0.39, 0.425]} rotation={[0, 0.12, 0.26]} material={darkSeamMat}>
+        <boxGeometry args={[0.012, 0.17, 0.02]} />
+      </mesh>
+      <mesh position={[0.22, 0.39, 0.425]} rotation={[0, -0.12, -0.26]} material={darkSeamMat}>
+        <boxGeometry args={[0.012, 0.17, 0.02]} />
+      </mesh>
+
+      {/* Fierce Angled Brow Ridges */}
+      <mesh position={[0, 0.01, 0.38]} geometry={geometries.leftBrowGeo} material={faceplateMat} />
+      <mesh position={[0, 0.01, 0.38]} geometry={geometries.rightBrowGeo} material={faceplateMat} />
+
+      {/* Nose Bridge Sculpted Armor Ridge */}
+      <mesh position={[0, 0.0, 0.385]} geometry={geometries.noseGeo} material={faceplateMat} />
+
+      {/* Angular Sculpted Cheekplates */}
+      <mesh position={[0, 0, 0.365]} geometry={geometries.leftCheekGeo} material={faceplateMat} />
+      <mesh position={[0, 0, 0.365]} geometry={geometries.rightCheekGeo} material={faceplateMat} />
+
+      {/* Subtle Cheek Vent Seams */}
+      <mesh position={[-0.31, -0.10, 0.43]} rotation={[0, 0.35, -0.52]} material={darkSeamMat}>
+        <boxGeometry args={[0.10, 0.014, 0.03]} />
+      </mesh>
+      <mesh position={[0.31, -0.10, 0.43]} rotation={[0, -0.35, 0.52]} material={darkSeamMat}>
+        <boxGeometry args={[0.10, 0.014, 0.03]} />
+      </mesh>
+
+      {/* ---------------- 3. ICONIC TRAPEZOIDAL GLOWING EYE SLITS ---------------- */}
+      {/* Dark Recessed Eye Visor Sockets */}
+      <mesh position={[0, 0.015, 0.385]} geometry={geometries.leftSocketGeo} material={darkSeamMat} />
+      <mesh position={[0, 0.015, 0.385]} geometry={geometries.rightSocketGeo} material={darkSeamMat} />
+
+      {/* Outer Glowing Colored Eye Slits */}
+      <mesh position={[0, 0.015, 0.415]} geometry={geometries.leftEyeGeo} material={eyeSlitMat} />
+      <mesh position={[0, 0.015, 0.415]} geometry={geometries.rightEyeGeo} material={eyeSlitMat} />
+
+      {/* Inner White-Hot Reactor Energy Core */}
+      <mesh position={[0, 0.025, 0.425]} scale={[1, 1, 1]} geometry={geometries.leftEyeCoreGeo} material={eyeCoreMat} />
+      <mesh position={[0, 0.025, 0.425]} scale={[1, 1, 1]} geometry={geometries.rightEyeCoreGeo} material={eyeCoreMat} />
+
+      {/* ---------------- 4. ARTICULATED JAW, MOUTH SLIT & CHIN GUARD ---------------- */}
+      <group ref={jawRef} position={[0, 0, 0]}>
+        {/* Sculpted Chin Plate */}
+        <mesh position={[0, -0.02, 0.30]} geometry={geometries.chinGeo} material={faceplateMat} />
+        {/* Crisp Horizontal Mouth Slit */}
+        <mesh position={[0, -0.205, 0.445]} material={darkSeamMat}>
+          <boxGeometry args={[0.25, 0.024, 0.04]} />
+        </mesh>
+        {/* Angled Corner Mouth Frown Lines */}
+        <mesh position={[-0.145, -0.228, 0.435]} rotation={[0, 0.25, 0.45]} material={darkSeamMat}>
+          <boxGeometry args={[0.075, 0.018, 0.04]} />
+        </mesh>
+        <mesh position={[0.145, -0.228, 0.435]} rotation={[0, -0.25, -0.45]} material={darkSeamMat}>
+          <boxGeometry args={[0.075, 0.018, 0.04]} />
+        </mesh>
+        {/* Lower Chin Armor Accent Strip */}
+        <mesh position={[0, -0.355, 0.42]} material={armorShellMat}>
+          <boxGeometry args={[0.20, 0.055, 0.07]} />
+        </mesh>
+      </group>
+
+      {/* ---------------- 5. ARMORED NECK COLLAR & ARC THROAT RING ---------------- */}
+      <mesh position={[0, -0.50, -0.10]} material={darkSeamMat}>
+        <cylinderGeometry args={[0.34, 0.46, 0.28, 28]} />
+      </mesh>
+      <mesh position={[0, -0.43, -0.08]} rotation={[Math.PI / 2, 0, 0]} material={armorShellMat}>
+        <torusGeometry args={[0.38, 0.028, 12, 48]} />
+      </mesh>
+      <mesh position={[0, -0.54, -0.08]} rotation={[Math.PI / 2, 0, 0]} material={arcCollarMat}>
+        <torusGeometry args={[0.42, 0.013, 16, 48]} />
+      </mesh>
+
+      {/* ---------------- 6. TACTICAL HUD HALO RINGS ---------------- */}
+      <group ref={haloRingsRef} position={[0, 0.14, 0]}>
+        <mesh rotation={[Math.PI / 2.3, 0.1, 0]}>
+          <torusGeometry args={[1.28, 0.009, 16, 64]} />
+          <meshBasicMaterial color={palette.faceplate} transparent opacity={0.38} />
+        </mesh>
+        <mesh rotation={[Math.PI / 1.7, -0.2, 0]}>
+          <torusGeometry args={[1.44, 0.007, 16, 64]} />
+          <meshBasicMaterial color={palette.accent} transparent opacity={0.32} />
+        </mesh>
+      </group>
+
+      {/* ---------------- 7. AMBIENT SPARK PARTICLES ---------------- */}
+      <points ref={sparkParticlesRef} geometry={sparksGeo} material={sparksMat} />
+    </group>
+  );
+};
+
+// -------------------------------------------------------------
 // Exported Responsive 3D Canvas Avatar Component
 // -------------------------------------------------------------
 export const JarvisAvatar: React.FC<JarvisAvatarProps> = ({
@@ -374,6 +938,7 @@ export const JarvisAvatar: React.FC<JarvisAvatarProps> = ({
   interactive = true,
   className = '',
   themeOverride,
+  avatarModeOverride,
 }) => {
   let contextTheme: ThemeDefinition | undefined;
   try {
@@ -383,6 +948,10 @@ export const JarvisAvatar: React.FC<JarvisAvatarProps> = ({
 
   const theme = themeOverride || contextTheme || THEMES[DEFAULT_THEME_ID];
   const cfg = theme.avatar3D;
+
+  const [avatarMode, setAvatarMode] = useState<'ironman' | 'human'>(
+    () => avatarModeOverride || (localStorage.getItem('jarvis_avatar_mode') as any) || 'ironman'
+  );
 
   return (
     <div
@@ -395,29 +964,33 @@ export const JarvisAvatar: React.FC<JarvisAvatarProps> = ({
     >
       {/* 3D WebGL Canvas */}
       <Canvas
-        camera={{ position: [0, 0.15, 2.8], fov: 42 }}
+        camera={{ position: [0, 0.08, 3.25], fov: 40 }}
         gl={{ antialias: true, alpha: true }}
       >
         <color attach="background" args={[cfg.canvasBg]} />
 
-        {/* Studio Three-Point Themed Lighting */}
-        <ambientLight intensity={0.48} />
-        
-        {/* Key Light */}
-        <directionalLight position={[2.5, 3.5, 2.0]} intensity={1.6} color={cfg.keyLightColor} />
-        
-        {/* Fill Light */}
-        <directionalLight position={[-2.5, 1.0, 1.5]} intensity={0.9} color={cfg.fillLightColor} />
-        
-        {/* Rim / Back Light (High-Contrast Silhouette Edge) */}
-        <directionalLight position={[0, -2.0, -2.5]} intensity={2.4} color={cfg.rimLightColor} />
-        
-        {/* Internal Neural Light Source */}
-        <pointLight position={[0, 0.35, 0]} intensity={2.0} distance={2.5} color={cfg.pointLightColor} />
+        {/* Procedural Studio Environment Reflections (eliminates black metal & bowling-ball dots) */}
+        <Environment resolution={256} frames={1}>
+          <Lightformer form="rect" intensity={2.2} position={[0, 5, 4]} scale={[10, 6, 1]} color="#FFFFFF" />
+          <Lightformer form="rect" intensity={2.4} position={[5, 2, 3]} scale={[6, 8, 1]} color="#FFE8B0" target={[0, 0, 0]} />
+          <Lightformer form="rect" intensity={1.8} position={[-5, 1, 3]} scale={[6, 8, 1]} color="#FFD6D6" target={[0, 0, 0]} />
+          <Lightformer form="ring" intensity={2.0} position={[0, 0, -5]} scale={8} color={cfg.rimLightColor || '#00E5FF'} />
+          <Lightformer form="rect" intensity={0.9} position={[0, -4, 3]} scale={[10, 4, 1]} color="#FFFFFF" target={[0, 0, 0]} />
+        </Environment>
+
+        {/* Balanced Studio Lighting */}
+        <hemisphereLight args={['#FFFFFF', '#1E2430', 0.85]} />
+        <directionalLight position={[2.2, 3.2, 4.0]} intensity={1.35} color="#FFF8EC" />
+        <directionalLight position={[-3.0, 1.5, 2.5]} intensity={0.85} color="#DCEBFF" />
+        <directionalLight position={[0, -1.5, -3.0]} intensity={1.4} color={cfg.rimLightColor || '#00E5FF'} />
 
         {/* Head Model with Dynamic Float */}
-        <Float speed={1.8} rotationIntensity={0.2} floatIntensity={0.3}>
-          <HumanHeadModel state={state} audioLevel={audioLevel} theme={theme} />
+        <Float speed={1.6} rotationIntensity={0.14} floatIntensity={0.22}>
+          {avatarMode === 'human' ? (
+            <HumanHeadModel state={state} audioLevel={audioLevel} theme={theme} />
+          ) : (
+            <IronManHelmetModel state={state} audioLevel={audioLevel} theme={theme} />
+          )}
         </Float>
 
         {interactive && (
@@ -434,14 +1007,14 @@ export const JarvisAvatar: React.FC<JarvisAvatarProps> = ({
 
       {/* Overlay Status Pill in Top-Left */}
       <div
-        className="absolute top-4 left-4 z-10 flex items-center gap-2 px-3 py-1.5 rounded-full border backdrop-blur-md transition-all duration-300"
+        className="absolute top-3 left-3 z-10 max-w-[44%] flex items-center gap-1.5 px-2.5 py-1 rounded-full border backdrop-blur-md transition-all duration-300"
         style={{
           backgroundColor: theme.colors.panelBg,
           borderColor: theme.colors.border,
         }}
       >
         <span
-          className={`w-2 h-2 rounded-full ${
+          className={`w-2 h-2 rounded-full shrink-0 ${
             state === 'SPEAKING'
               ? 'animate-ping'
               : state === 'LISTENING'
@@ -451,12 +1024,30 @@ export const JarvisAvatar: React.FC<JarvisAvatarProps> = ({
           style={{ backgroundColor: theme.colors.accent }}
         />
         <span
-          className="text-[11px] font-mono tracking-widest uppercase font-bold"
+          className="text-[10px] font-mono tracking-wider uppercase font-bold truncate"
           style={{ color: theme.colors.text }}
         >
           {theme.name} // {state}
         </span>
       </div>
+
+      {/* Mode Switcher Pill in Top-Right (spaced cleanly to avoid overlap with dashboard state badge) */}
+      <button
+        onClick={() => {
+          const next = avatarMode === 'ironman' ? 'human' : 'ironman';
+          setAvatarMode(next);
+          localStorage.setItem('jarvis_avatar_mode', next);
+        }}
+        title="Toggle Avatar Face Identity"
+        className="absolute top-3 right-24 sm:right-28 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full border backdrop-blur-md transition-all duration-300 hover:scale-105 cursor-pointer text-[9px] font-mono tracking-wider uppercase font-bold whitespace-nowrap"
+        style={{
+          backgroundColor: theme.colors.panelBg,
+          borderColor: theme.colors.border,
+          color: theme.colors.text,
+        }}
+      >
+        <span>{avatarMode === 'ironman' ? '⚡ IRON MAN MK VII' : '👤 HUMAN'}</span>
+      </button>
 
       {/* Audio Reactive Waveform Indicator in Bottom */}
       <div

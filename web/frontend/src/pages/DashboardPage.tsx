@@ -111,18 +111,18 @@ export const DashboardPage: React.FC = () => {
       {/* 2. Main 3D Holographic Command Center Matrix */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Left Side: Tactical Command Panel */}
-        <div className="lg:col-span-3 order-2 lg:order-1">
+        <div className="lg:col-span-3 min-w-0 order-2 lg:order-1">
           <CommandPanel />
         </div>
 
         {/* Center: Hero 3D Holographic Digital Human Avatar */}
-        <div className="lg:col-span-6 flex flex-col items-center justify-center order-1 lg:order-2">
+        <div className="lg:col-span-6 min-w-0 flex flex-col items-center justify-center order-1 lg:order-2">
           <HolographicCard
             glowColor="white"
             title="J.A.R.V.I.S. // DIGITAL INTELLIGENCE"
             badge={data?.is_demo ? 'GUEST CLEARANCE' : 'ACTIVE CORE'}
             index="(02)"
-            className="w-full flex flex-col items-center justify-center relative overflow-hidden"
+            className="w-full flex flex-col relative overflow-hidden"
           >
             {/* 3D WebGL Avatar Canvas Container */}
             <div className="w-full h-[360px] sm:h-[420px] flex items-center justify-center relative rounded-2xl overflow-hidden bg-[#050505]">
@@ -138,7 +138,7 @@ export const DashboardPage: React.FC = () => {
                 <button
                   onClick={handleCycleAvatarState}
                   title="Cycle Avatar State Preview"
-                  className="px-2.5 py-1 rounded-full bg-black/70 border border-white/20 text-[10px] font-mono font-bold text-gray-300 hover:text-white hover:border-white/50 transition-all cursor-pointer backdrop-blur-md"
+                  className="px-2 py-1 rounded-full bg-black/70 border border-white/20 text-[9px] font-mono font-bold text-gray-300 hover:text-white hover:border-white/50 transition-all cursor-pointer backdrop-blur-md whitespace-nowrap"
                 >
                   STATE: <span className="text-white uppercase">{avatarState}</span>
                 </button>
@@ -154,8 +154,8 @@ export const DashboardPage: React.FC = () => {
             )}
 
             {/* Core Action Overlay */}
-            <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-white/10 mt-3">
-              <div className="text-left w-full sm:w-auto">
+            <div className="w-full flex flex-col sm:flex-row flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/10 mt-3">
+              <div className="text-left w-full sm:w-auto min-w-0">
                 <div className="text-xs font-hud font-bold text-white uppercase tracking-wider flex items-center gap-2">
                   <span>VOCAL MATRIX:</span>
                   <span className="font-mono text-black bg-white font-black px-2 py-0.5 rounded-full text-[10px]">
@@ -163,11 +163,11 @@ export const DashboardPage: React.FC = () => {
                   </span>
                 </div>
                 <div className="text-[10px] font-mono text-gray-400 mt-0.5">
-                  Full 3D Facial Anatomy • Lip-Sync • Neural Cranium Core
+                  3D Iron Man MK VII • Lip-Sync • Real-Time Audio
                 </div>
               </div>
 
-              <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+              <div className="flex items-center gap-2 w-full sm:w-auto justify-end shrink-0">
                 {/* Voice Toggle Button */}
                 <button
                   onClick={handleToggleVoice}
@@ -225,7 +225,7 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* Right Side: Live Intelligence & 3D Globe */}
-        <div className="lg:col-span-3 order-3 lg:order-3">
+        <div className="lg:col-span-3 min-w-0 order-3 lg:order-3">
           <IntelligencePanel isDemo={data?.is_demo} />
         </div>
       </div>

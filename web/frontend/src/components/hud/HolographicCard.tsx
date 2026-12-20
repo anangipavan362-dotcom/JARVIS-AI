@@ -77,21 +77,21 @@ export const HolographicCard: React.FC<HolographicCardProps> = ({
     >
       {/* Top Card Header if provided */}
       {(title || badge || index) && (
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10 bg-white/[0.02]">
-          <div className="flex items-center gap-2">
+        <div className="w-full min-w-0 flex items-center justify-between gap-2 px-5 py-3.5 border-b border-white/10 bg-white/[0.02]">
+          <div className="flex items-center gap-2 min-w-0">
             {index && (
-              <span className="text-[11px] font-mono text-white/50 font-bold">
+              <span className="text-[11px] font-mono text-white/50 font-bold shrink-0">
                 {index}
               </span>
             )}
             {title && (
-              <h3 className="text-xs font-hud font-bold tracking-wider text-white uppercase">
+              <h3 className="text-xs font-hud font-bold tracking-wider text-white uppercase truncate">
                 {title}
               </h3>
             )}
           </div>
           {badge && (
-            <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-white/5 border border-white/15 text-white/80 font-bold uppercase tracking-wider">
+            <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-white/5 border border-white/15 text-white/80 font-bold uppercase tracking-wider shrink-0">
               {badge}
             </span>
           )}
@@ -99,7 +99,7 @@ export const HolographicCard: React.FC<HolographicCardProps> = ({
       )}
 
       {/* Card Body */}
-      <div className="p-5">{children}</div>
+      <div className="p-5 w-full min-w-0">{children}</div>
     </div>
   );
 };
