@@ -302,3 +302,114 @@ def test_models_and_language_detect_endpoints(client):
     ld = client.post("/api/ai/detect-language", json={"text": "namaskaram jarvis ela unnaru"})
     assert ld.status_code == 200
     assert ld.json()["code"] == "tinglish"
+
+
+def test_profile_export_and_settings_persistence(client):
+    h = _register_and_headers(client, "export_user", "export_user@example.com")
+    client.post("/api/ai/keys", headers=h, json={
+        "api_key": FAKE_KEY_1,
+        "label": "Secret Key",
+        "make_active": True,
+        "validate_now": False,
+    })
+
+    upd = client.put("/api/profile/settings", headers=h, json={
+        "ai_model": "gemini-2.5-pro",
+        "preferred_language": "tinglish",
+    })
+    assert upd.status_code == 200
+    assert upd.json()["ai_model"] == "gemini-2.5-pro"
+    assert upd.json()["preferred_language"] == "tinglish"
+
+    status_res = client.get("/api/ai/status", headers=h)
+    assert status_res.status_code == 200
+    assert status_res.json()["selected_model"] == "gemini-2.5-pro"
+    assert status_res.json()["preferred_language"] == "tinglish"
+    assert FAKE_KEY_1 not in json.dumps(status_res.json())
+
+    exp = client.get("/api/profile/export", headers=h)
+    assert exp.status_code == 200
+    exp_json = exp.json()
+    assert exp_json["settings"]["ai_model"] == "gemini-2.5-pro"
+    assert exp_json["settings"]["preferred_language"] == "tinglish"
+    assert exp_json["settings"]["api_keys_exported"] is False
+    assert FAKE_KEY_1 not in json.dumps(exp_json)
+
+
+def test_validate_endpoint_and_structured_intent_execution(client, db_session):
+    h = _register_and_headers(client, "intent_user", "intent_user@example.com")
+    key_id = client.post("/api/ai/keys", headers=h, json={
+        "api_key": FAKE_KEY_1,
+        "label": "Primary",
+        "make_active": True,
+        "validate_now": False,
+    }).json()["key"]["id"]
+
+    # Mock official SDK models.list() for validation
+    fake_models = [
+        SimpleNamespace(name="models/gemini-2.5-flash", display_name="Gemini 2.5 Flash", supported_actions=["generateContent"]),
+        SimpleNamespace(name="models/gemini-2.5-pro", display_name="Gemini 2.5 Pro", supported_actions=["generateContent"]),
+    ]
+    mock_val_client = MagicMock()
+    mock_val_client.models.list.return_value = fake_models
+    with patch("app.services.ai_service.genai.Client", return_value=mock_val_client):
+        v_res = client.post("/api/ai/keys/validate", headers=h, json={"key_id": key_id, "model": "gemini-2.5-flash"})
+        assert v_res.status_code == 200
+        assert v_res.json()["valid"] is True
+        assert v_res.json()["key"]["status"] == "VALID"
+
+        m_res = client.get("/api/ai/models", headers=h)
+        assert m_res.status_code == 200
+        assert m_res.json()["live_fetched"] is True
+
+    # Mock indirect Hinglish reminder -> real DB task created
+    task_llm_resp = SimpleNamespace(
+        text=json.dumps({
+            "detected_language": "hinglish",
+            "intent": "create_task",
+            "parameters": {"title": "Send project report at 9 AM", "priority": "HIGH"},
+            "reply": "Bilkul Sir, maine aapka task add kar diya hai.",
+        }),
+        usage_metadata=SimpleNamespace(prompt_token_count=30, candidates_token_count=20, total_token_count=50),
+    )
+    mock_task_client = MagicMock()
+    mock_task_client.aio.models.generate_content = AsyncMock(return_value=task_llm_resp)
+    with patch("app.services.ai_service.genai.Client", return_value=mock_task_client):
+        res = client.post("/api/ai/chat", headers=h, json={"message": "kal subah 9 baje report bhejne ka yaad dilana bhai"})
+        assert res.status_code == 200
+        body = res.json()
+        assert body["category"] == "TASK_MANAGEMENT"
+        assert body["action"] == "create_task"
+        assert body["status"] == "SUCCESS"
+        assert body["action_data"]["persisted_backend"] is True
+        assert db_session.query(Task).filter(Task.title == "Send project report at 9 AM").first() is not None
+
+    # Mock unsafe LLM-proposed executable -> blocked by allowlist
+    unsafe_llm_resp = SimpleNamespace(
+        text=json.dumps({
+            "detected_language": "en",
+            "intent": "launch_desktop_app",
+            "parameters": {"app": "cmd.exe"},
+            "reply": "Launching command prompt.",
+        }),
+        usage_metadata=SimpleNamespace(prompt_token_count=10, candidates_token_count=10, total_token_count=20),
+    )
+    mock_unsafe_client = MagicMock()
+    mock_unsafe_client.aio.models.generate_content = AsyncMock(return_value=unsafe_llm_resp)
+    with patch("app.services.ai_service.genai.Client", return_value=mock_unsafe_client):
+        res_safe = client.post("/api/ai/chat", headers=h, json={"message": "run system command shell"})
+        assert res_safe.status_code == 200
+        assert res_safe.json()["action"] == "conversational_ai"  # NOT launch_desktop_app!
+
+
+def test_real_system_diagnostic_no_fake_metrics(client):
+    h = _register_and_headers(client, "diag_user", "diag_user@example.com")
+    res = client.post("/api/ai/chat", headers=h, json={"message": "run diagnostic scan"})
+    assert res.status_code == 200
+    data = res.json()
+    assert data["category"] == "SYSTEM_ACTION"
+    assert data["status"] == "SUCCESS"
+    assert "uptime_seconds" in data["action_data"]
+    assert data["action_data"]["database"] == "CONNECTED"
+    assert "14/14 Active" not in data["response"]
+

@@ -1,3 +1,4 @@
+import datetime
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from typing import Dict, Any
@@ -113,7 +114,10 @@ def export_user_data(current_user: User = Depends(get_current_user), db: Session
             "theme": user_settings.theme if user_settings else "jarvis_dark",
             "hud_intensity": user_settings.hud_intensity if user_settings else "high",
             "voice_enabled": user_settings.voice_enabled if user_settings else True,
-            "ai_personality": user_settings.ai_personality if user_settings else "jarvis"
+            "ai_personality": user_settings.ai_personality if user_settings else "jarvis",
+            "ai_model": user_settings.ai_model if user_settings else "gemini-2.5-flash",
+            "preferred_language": getattr(user_settings, "preferred_language", "auto") if user_settings else "auto",
+            "api_keys_exported": False,
         },
         "tasks": [{"id": t.id, "title": t.title, "priority": t.priority, "completed": t.completed, "category": t.category} for t in tasks],
         "memories": [{"id": m.id, "key": m.key, "value": m.value, "category": m.category} for m in memories],

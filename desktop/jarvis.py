@@ -39,6 +39,8 @@ WHITE = "#E8FFFF"
 # Then open a NEW CMD window.
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+# Multilingual speech recognition locale (en-IN handles English, Tinglish & Hinglish; also supports te-IN, hi-IN, ta-IN, kn-IN, ml-IN, en-US)
+JARVIS_STT_LANG = os.environ.get("JARVIS_STT_LANG", "en-IN").strip() or "en-IN"
 try:
     from google import genai as _genai
     from google.genai import types as _genai_types
@@ -814,7 +816,7 @@ def process_command(command):
             open_website(site)
             return
 
-    # ---------------- GOOGLE SEARCH ----------------
+    # ---------------- GOOGLE / MULTILINGUAL SEARCH ----------------
     prefixes = [
         "search for ",
         "search ",
@@ -827,6 +829,25 @@ def process_command(command):
         if text.startswith(prefix):
             google_search(raw[len(prefix):])
             return
+
+    yt_mixed = re.search(
+        r"(?:youtube\s+(?:lo|par|mein|లో|पर|में))\s+(.+?)(?:\s+(?:videos?|tutorials?)?\s*(?:chupinchu|pettu|search chey\w*|vethuku|dikhao|chalao|search karo))?$",
+        raw,
+        flags=re.IGNORECASE,
+    )
+    if yt_mixed and yt_mixed.group(1).strip():
+        q = yt_mixed.group(1).strip()
+        webbrowser.open(f"https://www.youtube.com/results?search_query={urllib.parse.quote_plus(q)}")
+        speak(f"Searching YouTube for {q}, Sir.")
+        return
+
+    for suffix in ("gurinchi search chey", "kosam search chey", "search chey", "search cheyyi", "vethuku", "search karo", "khojo", "dhundo"):
+        idx = text.rfind(suffix)
+        if idx > 1:
+            q = raw[:idx].strip(" ,.?!")
+            if q:
+                google_search(q)
+                return
 
     # ---------------- STOP ----------------
     if text in ("stop", "stop listening", "stop jarvis"):
@@ -900,7 +921,7 @@ def listen_loop():
 
             set_status("PROCESSING", ORANGE)
 
-            text = recognizer.recognize_google(audio)
+            text = recognizer.recognize_google(audio, language=JARVIS_STT_LANG)
 
             print("YOU:", text)
             process_command(text)

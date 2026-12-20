@@ -721,9 +721,12 @@ export class ApiClient {
       headers['Authorization'] = `Bearer ${token}`;
     }
 
+    const isAiRequest = endpoint.startsWith('/ai/');
+    const timeoutMs = isAiRequest ? 35000 : 6000;
+
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 4000);
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
       const response = await fetch(`${API_BASE}${endpoint}`, {
         ...options,
@@ -732,20 +735,43 @@ export class ApiClient {
       });
       clearTimeout(timeoutId);
 
-      if (response.status === 401) {
-        // Seamlessly engage autonomous fallback response without disruptive window reloads
-        return this.getFallbackResponse<T>(endpoint, options);
-      }
-
       if (response.ok) {
         if (response.status === 204) return {} as T;
         return await response.json();
       }
 
+      // Surface real backend validation/auth errors for live login/register requests
+      if (
+        (endpoint.includes('/auth/login') || endpoint.includes('/auth/register')) &&
+        (response.status === 400 || response.status === 401 || response.status === 403 || response.status === 409 || response.status === 422)
+      ) {
+        let errDetail = `Authentication failed (${response.status}).`;
+        try {
+          const errJson = await response.json();
+          if (errJson?.detail) errDetail = typeof errJson.detail === 'string' ? errJson.detail : errDetail;
+        } catch {}
+        throw new Error(errDetail);
+      }
+
+      if (response.status === 401) {
+        // Seamlessly engage autonomous fallback response for static/demo sessions
+        return this.getFallbackResponse<T>(endpoint, options);
+      }
+
       // If backend responded with 502, 503, 404 proxy error, engage fallback
       return this.getFallbackResponse<T>(endpoint, options);
-    } catch {
-      // Network fetch error or timeout: seamlessly engage autonomous quantum core
+    } catch (err: any) {
+      // Re-throw explicit auth errors from a reachable backend
+      if (
+        (endpoint.includes('/auth/login') || endpoint.includes('/auth/register')) &&
+        err instanceof Error &&
+        err.name !== 'AbortError' &&
+        !err.message.toLowerCase().includes('failed to fetch') &&
+        !err.message.toLowerCase().includes('networkerror')
+      ) {
+        throw err;
+      }
+      // Network fetch error or timeout: honestly engage local fallback (no fake AI responses)
       return this.getFallbackResponse<T>(endpoint, options);
     }
   }
@@ -877,6 +903,7 @@ export class ApiClient {
       if (execResult.popupBlocked) {
         res.popup_blocked = true;
         res.fallback_url = execResult.fallbackUrl;
+        res.action_data = { ...(res.action_data || {}), popup_blocked: true };
       }
     }
 

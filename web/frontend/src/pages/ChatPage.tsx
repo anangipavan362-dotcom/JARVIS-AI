@@ -41,25 +41,36 @@ export const ChatPage: React.FC = () => {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
+  const skipFetchConvoIdRef = useRef<number | null>(null);
+
+  const formatMsgTime = (iso: string) => {
+    if (!iso) return '';
+    const normalized = !iso.endsWith('Z') && !/[+-]\d\d:\d\d$/.test(iso) ? `${iso}Z` : iso;
+    return new Date(normalized).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  };
 
   // Load conversation list
-  const loadConversations = async () => {
+  const loadConversations = async (autoSelectFirst = false) => {
     try {
       const list = await ApiClient.getConversations();
       setConversations(list);
-      if (list.length > 0 && activeConvoId === null) {
+      if (autoSelectFirst && list.length > 0 && activeConvoId === null) {
         setActiveConvoId(list[0].id);
       }
     } catch {}
   };
 
   useEffect(() => {
-    loadConversations();
+    loadConversations(true);
   }, []);
 
-  // Load active conversation details
+  // Load active conversation details (skip when we just appended rich in-memory metadata!)
   useEffect(() => {
     if (activeConvoId) {
+      if (skipFetchConvoIdRef.current === activeConvoId) {
+        skipFetchConvoIdRef.current = null;
+        return;
+      }
       const fetchDetail = async () => {
         try {
           const detail = await ApiClient.getConversation(activeConvoId);
@@ -190,18 +201,19 @@ export const ChatPage: React.FC = () => {
       };
 
       if (!activeConvoId && res?.conversation_id) {
+        skipFetchConvoIdRef.current = res.conversation_id;
         setActiveConvoId(res.conversation_id);
       }
 
       setCurrentConvo((prev) => ({
         id: res?.conversation_id || prev?.id || 1,
-        title: prev?.title || 'Mission Consultation',
+        title: prev?.title && prev.title !== 'Mission Consultation' ? prev.title : userText.slice(0, 40),
         created_at: prev?.created_at || new Date().toISOString(),
         updated_at: new Date().toISOString(),
         messages: [...baseList, botMsg],
       }));
 
-      await loadConversations();
+      await loadConversations(false);
     } catch (err: any) {
       sound.playAlert();
       const errMsg = err?.message || 'Unable to reach the JARVIS backend. No response was fabricated.';
@@ -584,10 +596,7 @@ export const ChatPage: React.FC = () => {
                       <span
                         className={`text-[9px] shrink-0 ${isAssistant ? 'text-gray-400' : 'text-black/60'}`}
                       >
-                        {new Date(m.created_at).toLocaleTimeString([], {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
+                        {formatMsgTime(m.created_at)}
                       </span>
                     </div>
 
@@ -629,7 +638,12 @@ export const ChatPage: React.FC = () => {
 
                         {/* Browser Target Fallback Link */}
                         {(m.category === 'BROWSER_ACTION' || m.category === 'WEB_SEARCH') && m.target && (
-                          <div className="pt-1">
+                          <div className="pt-1 space-y-1">
+                            {m.action_data?.popup_blocked && (
+                              <p className="text-[10px] text-amber-300">
+                                Browser popup blocker paused automatic launch. Click below to open:
+                              </p>
+                            )}
                             <a
                               href={m.target}
                               target="_blank"
@@ -740,7 +754,7 @@ export const ChatPage: React.FC = () => {
                 voiceEngine.updateSettings({ recognitionLang: e.target.value });
               }}
               title="Voice / Language Input"
-              className="hidden sm:block shrink-0 min-w-[82px] h-[38px] px-2.5 bg-[#0F0F0F] border border-white/15 rounded-2xl text-[10px] font-mono text-gray-200 whitespace-nowrap focus:outline-none focus:border-white cursor-pointer"
+              className="hidden sm:block shrink-0 h-[38px] px-3 bg-[#0F0F0F] border border-white/15 rounded-2xl text-[10px] font-mono text-gray-200 whitespace-nowrap focus:outline-none focus:border-white cursor-pointer"
             >
               {SPEECH_INPUT_LANGUAGES.map((l) => (
                 <option key={l.code} value={l.speechLocale} className="bg-black text-white">

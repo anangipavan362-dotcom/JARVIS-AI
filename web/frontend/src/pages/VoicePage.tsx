@@ -281,7 +281,12 @@ export const VoicePage: React.FC = () => {
 
               {/* Destination URL */}
               {(actionResult.category === 'BROWSER_ACTION' || actionResult.category === 'WEB_SEARCH') && actionResult.target && (
-                <div className="pt-1">
+                <div className="pt-1 space-y-1">
+                  {actionResult.action_data?.popup_blocked && (
+                    <p className="text-[10px] text-amber-300">
+                      Browser popup blocker paused automatic launch. Click below to open:
+                    </p>
+                  )}
                   <a
                     href={actionResult.target}
                     target="_blank"
