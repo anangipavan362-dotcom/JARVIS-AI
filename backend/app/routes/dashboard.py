@@ -7,6 +7,7 @@ from app.models import User, Conversation, Message, Task, Memory, Notification
 from app.schemas import DashboardData, ConversationSummary, TaskOut, MemoryOut, UserOut
 from app.auth.dependencies import get_current_user
 from app.config import settings
+from app.services.key_vault import key_vault
 
 router = APIRouter(prefix="/api/dashboard", tags=["Dashboard"])
 
@@ -60,8 +61,9 @@ def get_dashboard(current_user: User = Depends(get_current_user), db: Session = 
         .count()
     )
 
-    is_demo = settings.is_demo_mode
-    ai_status = "JARVIS DEMO MODE" if is_demo else "AI CORE ACTIVE"
+    active_key, _, _ = key_vault.get_active_key(db, current_user.id)
+    is_demo = not bool(active_key)
+    ai_status = "GEMINI KEY REQUIRED" if is_demo else "AI CORE ACTIVE"
 
     return DashboardData(
         ai_status=ai_status,

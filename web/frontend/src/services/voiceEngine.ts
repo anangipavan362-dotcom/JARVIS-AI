@@ -1,10 +1,11 @@
 // ============================================================================
-// J.A.R.V.I.S. VOICE AI & SPEECH SYNTHESIS ENGINE
-// Real-time Speech-to-Text, Text-to-Speech & Viseme Audio Analysis
-// Synchronized with Holographic 3D Digital Human Avatar
+// J.A.R.V.I.S. MULTILINGUAL VOICE AI & SPEECH SYNTHESIS ENGINE
+// Real-time Multilingual STT, Language-Matched TTS & Viseme Audio Analysis
+// Synchronized with Holographic 3D Iron Man / Digital Human Avatar
 // ============================================================================
 
 import { ApiClient } from './api';
+import { getSpeechLocale, detectClientLanguage } from '../utils/languages';
 
 export type AvatarState = 'IDLE' | 'LISTENING' | 'THINKING' | 'SPEAKING' | 'PROCESSING' | 'ERROR' | 'SLEEPING';
 
@@ -14,12 +15,15 @@ export interface VoiceSettings {
   volume: number;
   voiceIndex: number;
   continuous: boolean;
+  recognitionLang: string; // e.g. 'en-IN', 'te-IN', 'hi-IN', 'ta-IN', 'kn-IN', 'ml-IN', 'en-US'
+  autoMatchTtsLanguage: boolean;
 }
 
 type StateListener = (state: AvatarState) => void;
 type AudioLevelListener = (level: number) => void;
 type TranscriptListener = (transcript: string, isFinal: boolean) => void;
 type ActionResultListener = (result: any) => void;
+type NoticeListener = (notice: string | null) => void;
 
 class VoiceEngine {
   private state: AvatarState = 'IDLE';
@@ -30,6 +34,8 @@ class VoiceEngine {
     volume: 1.0,
     voiceIndex: 0,
     continuous: false,
+    recognitionLang: localStorage.getItem('jarvis_stt_lang') || 'en-IN',
+    autoMatchTtsLanguage: localStorage.getItem('jarvis_tts_auto_lang') !== 'false',
   };
 
   private recognition: any = null;
@@ -44,14 +50,16 @@ class VoiceEngine {
   private audioListeners: Set<AudioLevelListener> = new Set();
   private transcriptListeners: Set<TranscriptListener> = new Set();
   private actionListeners: Set<ActionResultListener> = new Set();
+  private noticeListeners: Set<NoticeListener> = new Set();
 
   constructor() {
     this.initVoices();
   }
 
-  // -------------------------------------------------------------
-  // Voice Synthesis Initialization
-  // -------------------------------------------------------------
+  private emitNotice(notice: string | null): void {
+    this.noticeListeners.forEach((fn) => fn(notice));
+  }
+
   private initVoices(): void {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
 
@@ -59,7 +67,6 @@ class VoiceEngine {
       const voices = window.speechSynthesis.getVoices();
       if (voices.length > 0) {
         this.availableVoices = voices;
-        // Prefer natural, English, or masculine/cyber AI voices if available
         const preferred = voices.findIndex(
           (v) =>
             v.lang.startsWith('en') &&
@@ -80,8 +87,57 @@ class VoiceEngine {
     window.speechSynthesis.onvoiceschanged = loadVoices;
   }
 
+  public isSpeechRecognitionSupported(): boolean {
+    if (typeof window === 'undefined') return false;
+    return Boolean((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
+  }
+
+  public isSpeechSynthesisSupported(): boolean {
+    return typeof window !== 'undefined' && 'speechSynthesis' in window;
+  }
+
   public getVoices(): SpeechSynthesisVoice[] {
     return this.availableVoices;
+  }
+
+  public findBestVoiceForLocale(locale: string): SpeechSynthesisVoice | null {
+    if (!this.availableVoices.length) return null;
+    const target = (locale || 'en-IN').toLowerCase();
+    const base = target.split('-')[0];
+
+    // 1. Exact locale match (e.g., te-in)
+    const exact = this.availableVoices.find((v) => v.lang.toLowerCase() === target);
+    if (exact) return exact;
+
+    // 2. Prefix language match (e.g., te, hi, ta, kn, ml)
+    const prefix = this.availableVoices.find((v) => v.lang.toLowerCase().startsWith(base));
+    if (prefix) return prefix;
+
+    // 3. Name match fallback (some browsers label voices by language name)
+    const langNames: Record<string, string> = {
+      te: 'telugu',
+      hi: 'hindi',
+      ta: 'tamil',
+      kn: 'kannada',
+      ml: 'malayalam',
+    };
+    if (langNames[base]) {
+      const byName = this.availableVoices.find((v) => v.name.toLowerCase().includes(langNames[base]));
+      if (byName) return byName;
+    }
+
+    return null;
+  }
+
+  public getInstalledLanguageSupport(): Record<string, boolean> {
+    return {
+      'en-IN': Boolean(this.findBestVoiceForLocale('en-IN') || this.findBestVoiceForLocale('en-US')),
+      'te-IN': Boolean(this.findBestVoiceForLocale('te-IN')),
+      'hi-IN': Boolean(this.findBestVoiceForLocale('hi-IN')),
+      'ta-IN': Boolean(this.findBestVoiceForLocale('ta-IN')),
+      'kn-IN': Boolean(this.findBestVoiceForLocale('kn-IN')),
+      'ml-IN': Boolean(this.findBestVoiceForLocale('ml-IN')),
+    };
   }
 
   public getSettings(): VoiceSettings {
@@ -90,11 +146,18 @@ class VoiceEngine {
 
   public updateSettings(partial: Partial<VoiceSettings>): void {
     this.settings = { ...this.settings, ...partial };
+    if (partial.recognitionLang) {
+      try {
+        localStorage.setItem('jarvis_stt_lang', partial.recognitionLang);
+      } catch {}
+    }
+    if (typeof partial.autoMatchTtsLanguage === 'boolean') {
+      try {
+        localStorage.setItem('jarvis_tts_auto_lang', String(partial.autoMatchTtsLanguage));
+      } catch {}
+    }
   }
 
-  // -------------------------------------------------------------
-  // State & Subscriber Management
-  // -------------------------------------------------------------
   public getState(): AvatarState {
     return this.state;
   }
@@ -136,9 +199,11 @@ class VoiceEngine {
     return () => this.actionListeners.delete(listener);
   }
 
-  // -------------------------------------------------------------
-  // Web Audio Analyser (Live Microphone)
-  // -------------------------------------------------------------
+  public onNotice(listener: NoticeListener): () => void {
+    this.noticeListeners.add(listener);
+    return () => this.noticeListeners.delete(listener);
+  }
+
   private async setupMicrophoneAnalysis(): Promise<void> {
     try {
       if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
@@ -166,7 +231,6 @@ class VoiceEngine {
             sum += dataArray[i];
           }
           const avg = sum / bufferLength;
-          // Normalize 0..255 to 0..1 with non-linear curve for expressive animation
           const norm = Math.min(1.0, Math.pow(avg / 128.0, 1.4));
           this.setAudioLevel(norm);
 
@@ -176,7 +240,7 @@ class VoiceEngine {
         pollAudio();
       }
     } catch {
-      // Microphone permissions denied or unneeded
+      this.emitNotice('Microphone permission unavailable. You can still type commands below.');
     }
   }
 
@@ -196,22 +260,20 @@ class VoiceEngine {
     this.analyser = null;
   }
 
-  // -------------------------------------------------------------
-  // Speech Recognition (STT)
-  // -------------------------------------------------------------
-  public async startListening(): Promise<boolean> {
+  public async startListening(langOverride?: string): Promise<boolean> {
     if (typeof window === 'undefined') return false;
 
     const SpeechRecognition =
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
+      this.emitNotice('Speech recognition is not supported in this browser. Use Chrome or Edge, or type below.');
       this.setState('ERROR');
       return false;
     }
 
-    // Stop speaking if currently active
     this.stopSpeaking();
+    this.emitNotice(null);
 
     try {
       await this.setupMicrophoneAnalysis();
@@ -219,7 +281,7 @@ class VoiceEngine {
       const recog = new SpeechRecognition();
       recog.continuous = this.settings.continuous;
       recog.interimResults = true;
-      recog.lang = 'en-US';
+      recog.lang = langOverride || this.settings.recognitionLang || 'en-IN';
 
       recog.onstart = () => {
         this.setState('LISTENING');
@@ -242,11 +304,15 @@ class VoiceEngine {
 
         if (finalText.trim().length > 0) {
           this.stopListening();
-          this.processDirective(finalText.trim());
+          this.processDirective(finalText.trim(), recog.lang);
         }
       };
 
-      recog.onerror = () => {
+      recog.onerror = (ev: any) => {
+        const err = ev?.error || 'unknown';
+        if (err !== 'no-speech' && err !== 'aborted') {
+          this.emitNotice(`Speech recognition error (${err}) for locale ${recog.lang}.`);
+        }
         this.setState('ERROR');
         setTimeout(() => {
           if (this.state === 'ERROR') this.setState('IDLE');
@@ -264,6 +330,7 @@ class VoiceEngine {
       recog.start();
       return true;
     } catch {
+      this.emitNotice('Could not start speech recognition.');
       this.setState('ERROR');
       return false;
     }
@@ -283,12 +350,9 @@ class VoiceEngine {
     this.setAudioLevel(0);
   }
 
-  // -------------------------------------------------------------
-  // Speech Synthesis & Viseme Generation (TTS)
-  // -------------------------------------------------------------
-  public speak(text: string): Promise<void> {
+  public speak(text: string, langCode?: string): Promise<void> {
     return new Promise((resolve) => {
-      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      if (typeof window === 'undefined' || !('speechSynthesis' in window) || !text?.trim()) {
         this.setState('IDLE');
         resolve();
         return;
@@ -298,18 +362,36 @@ class VoiceEngine {
       this.setState('SPEAKING');
 
       const utterance = new SpeechSynthesisUtterance(text);
-      if (this.availableVoices[this.settings.voiceIndex]) {
+      const detected = langCode ? { code: langCode, speechLocale: getSpeechLocale(langCode) } : detectClientLanguage(text);
+      const targetLocale = detected.speechLocale;
+      utterance.lang = targetLocale;
+
+      if (this.settings.autoMatchTtsLanguage) {
+        const matchedVoice = this.findBestVoiceForLocale(targetLocale);
+        if (matchedVoice) {
+          utterance.voice = matchedVoice;
+          this.emitNotice(null);
+        } else if (!targetLocale.startsWith('en')) {
+          this.emitNotice(
+            `No native ${targetLocale} TTS voice is installed on this device. Text response is shown accurately; install the OS language pack for native speech playback.`
+          );
+          if (this.availableVoices[this.settings.voiceIndex]) {
+            utterance.voice = this.availableVoices[this.settings.voiceIndex];
+          }
+        } else if (this.availableVoices[this.settings.voiceIndex]) {
+          utterance.voice = this.availableVoices[this.settings.voiceIndex];
+        }
+      } else if (this.availableVoices[this.settings.voiceIndex]) {
         utterance.voice = this.availableVoices[this.settings.voiceIndex];
       }
+
       utterance.pitch = this.settings.pitch;
       utterance.rate = this.settings.rate;
       utterance.volume = this.settings.volume;
 
-      // Realistic speech modulation simulation for real-time jaw articulation
       let phase = 0;
       this.speechOscillatorTimer = setInterval(() => {
         phase += 0.35;
-        // Complex multi-frequency wave mimicking speech cadence & syllable bursts
         const speechWave =
           Math.sin(phase) * 0.4 +
           Math.sin(phase * 2.3) * 0.3 +
@@ -356,34 +438,32 @@ class VoiceEngine {
     this.setAudioLevel(0);
   }
 
-  // -------------------------------------------------------------
-  // Full Voice Directive Pipeline (Reasoning + Vocalization)
-  // -------------------------------------------------------------
-  public async processDirective(command: string): Promise<string> {
+  public async processDirective(command: string, sttLocale?: string): Promise<string> {
     this.setState('THINKING');
 
     try {
-      const res = await ApiClient.sendChatMessage(command);
+      const preferred =
+        sttLocale && !sttLocale.startsWith('en') ? sttLocale.split('-')[0] : undefined;
+      const res = await ApiClient.sendChatMessage(command, undefined, preferred);
       const answer =
         res?.response ||
         res?.message?.content ||
         res?.content ||
-        (typeof res === 'string' ? res : 'Directive processed, sir.');
+        'No response received from the backend.';
 
-      // Notify action listeners
       this.actionListeners.forEach((fn) => fn(res));
 
-      await this.speak(answer);
+      await this.speak(answer, res?.speech_locale || res?.detected_language);
       return answer;
-    } catch {
+    } catch (err: any) {
       this.setState('ERROR');
-      const fallback = 'Standing by for local instructions.';
-      await this.speak(fallback);
-      return fallback;
+      const errMsg = err?.message || 'Unable to process directive right now.';
+      this.emitNotice(errMsg);
+      this.actionListeners.forEach((fn) => fn({ status: 'FAILED', response: errMsg, error_code: 'NETWORK_ERROR' }));
+      return errMsg;
     }
   }
 
-  // Immediate interrupt
   public interrupt(): void {
     this.stopListening();
     this.stopSpeaking();

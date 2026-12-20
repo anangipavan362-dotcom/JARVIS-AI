@@ -43,6 +43,22 @@ async def lifespan(app: FastAPI):
     # Initialize database tables
     try:
         Base.metadata.create_all(bind=engine)
+        # Safe additive schema upgrade for pre-existing SQLite/PostgreSQL databases
+        with engine.begin() as conn:
+            try:
+                dialect = engine.dialect.name
+                if dialect == "sqlite":
+                    cols = [r[1] for r in conn.exec_driver_sql("PRAGMA table_info(user_settings)").fetchall()]
+                    if "preferred_language" not in cols:
+                        conn.exec_driver_sql(
+                            "ALTER TABLE user_settings ADD COLUMN preferred_language VARCHAR(20) NOT NULL DEFAULT 'auto'"
+                        )
+                elif dialect == "postgresql":
+                    conn.exec_driver_sql(
+                        "ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS preferred_language VARCHAR(20) NOT NULL DEFAULT 'auto'"
+                    )
+            except Exception as mig_err:
+                print(f"[{settings.APP_NAME}] Additive schema check notice: {mig_err}")
         print(f"[{settings.APP_NAME}] Quantum Database Schemas Initialized.")
     except Exception as e:
         print(f"[{settings.APP_NAME}] Database init notice: {e}")

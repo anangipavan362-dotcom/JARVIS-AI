@@ -10,6 +10,8 @@
  * 6. Action Execution Status Lifecycle: IDLE -> LISTENING -> UNDERSTANDING -> EXECUTING -> SUCCESS / FAILED / NEEDS_CONFIRMATION
  */
 
+import { detectClientLanguage, normalizeUnicodeDigits, localizeActionText } from '../utils/languages';
+
 export type CommandCategory =
   | 'LOCAL_COMMAND'
   | 'BROWSER_ACTION'
@@ -123,13 +125,13 @@ export class URLValidator {
  */
 export class SafeCalculator {
   public static parseNaturalLanguage(text: string): string | null {
-    let s = text.toLowerCase().trim();
+    let s = normalizeUnicodeDigits(text).toLowerCase().trim();
 
-    // Remove polite prefixes & suffixes
-    s = s.replace(/^(hey\s+|hi\s+)?jarvis[,.]?\s*/i, '');
-    s = s.replace(/^(can you|could you|please|calculate|what is|compute|tell me|solve|how much is)\s+/i, '');
+    // Remove polite prefixes & suffixes across English/Tinglish/Hinglish
+    s = s.replace(/^(hey\s+|hi\s+|hello\s+)?jarvis[,.]?\s*/i, '');
+    s = s.replace(/^(can you|could you|please|calculate|what is|compute|tell me|solve|how much is|cheppu|batao)\s+/i, '');
     s = s.replace(/^(the result of|the answer to|the calculation of)\s+/i, '');
-    s = s.replace(/[?.!]+$/, '').trim();
+    s = s.replace(/[?.!।]+$/, '').trim();
 
     // Explicit phrasing
     const divMatch = s.match(/divide\s+([\d.]+)\s+by\s+([\d.]+)/i);
@@ -158,9 +160,10 @@ export class SafeCalculator {
       return `(${pctMatch[1]} / 100) * ${pctMatch[2]}`;
     }
 
-    // Natural language replacements
+    // Natural language replacements (English + Tinglish + Hinglish + native terms)
     s = s.replace(/\btimes\b/g, '*')
       .replace(/\bmultiplied by\b/g, '*')
+      .replace(/\binto\b/g, '*')
       .replace(/\bdivided by\b/g, '/')
       .replace(/\bover\b/g, '/')
       .replace(/\bplus\b/g, '+')
@@ -169,6 +172,12 @@ export class SafeCalculator {
       .replace(/\bminus\b/g, '-')
       .replace(/\bsubtracted by\b/g, '-')
       .replace(/\bto the power of\b/g, '^')
+      .replace(/\b(?:guna|guninchu|गुणा|హెచ్చింపు)\b/g, '*')
+      .replace(/\b(?:bhag|bhaginchu|भाग|భాగహారం)\b/g, '/')
+      .replace(/\b(?:jodo|kalupu|kalipithe|जोड़ो|जोड़|కూడిక)\b/g, '+')
+      .replace(/\b(?:ghatao|theesey|घटाओ|తీసివేత)\b/g, '-')
+      .replace(/×/g, '*')
+      .replace(/÷/g, '/')
       .replace(/\bx\b/g, '*');
 
     // Handle "add X and Y"
@@ -326,59 +335,67 @@ export class SafeCalculator {
  * Classifies user directives into 10 categories and builds structured ActionContracts.
  */
 export class CommandRouter {
-  public static analyzeCommand(userText: string): ActionContract {
+  public static analyzeCommand(userText: string, preferredLanguage: string = 'auto'): ActionContract {
     const raw = (userText || '').trim();
-    let s = raw.toLowerCase();
+    const detected =
+      preferredLanguage && preferredLanguage !== 'auto'
+        ? { code: preferredLanguage.split('-')[0], speechLocale: preferredLanguage, codeMixed: false }
+        : detectClientLanguage(raw);
+    const langCode = detected.code;
 
-    // Clean polite phrasing
-    s = s.replace(/^(hey\s+|hi\s+|hello\s+)?jarvis[,.]?\s*/i, '');
+    let s = normalizeUnicodeDigits(raw).toLowerCase();
+
+    // Clean polite phrasing across English/Telugu/Hindi/Tinglish/Hinglish
+    s = s.replace(/^(hey\s+|hi\s+|hello\s+|namaste\s+|namaskaram\s+)?jarvis[,.]?\s*/i, '');
     s = s.replace(/^(can you|could you|please|i want to|i need you to|would you)\s+/i, '').trim();
 
     // 1. Time & Date (LOCAL_COMMAND)
-    if (
-      s === 'time' ||
-      s.includes('what time is it') ||
-      s.includes('tell me the time') ||
-      s.includes('current time') ||
-      s.includes("what's the time") ||
-      s.includes('what is the time')
-    ) {
+    const timeTriggers = [
+      'what time is it', 'tell me the time', 'current time', "what's the time", 'what is the time',
+      'time entha', 'samayam entha', 'entha time', 'ippudu time', 'time cheppu', 'time cheppandi',
+      'సమయం ఎంత', 'టైమ్ ఎంత', 'టైమ్ చెప్పు',
+      'time kya hai', 'samay kya hai', 'waqt kya hai', 'kitna baja', 'time batao',
+      'समय क्या है', 'टाइम क्या है', 'कितने बजे हैं',
+      'நேரம் என்ன', 'ಸಮಯ ಎಷ್ಟು', 'സമയം എത്ര',
+    ];
+    if (s === 'time' || ['సమయం', 'समय', 'நேரம்', 'ಸಮಯ', 'സമയം'].includes(s) || timeTriggers.some((t) => s.includes(t))) {
       const now = new Date();
       const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       return {
         category: 'LOCAL_COMMAND',
         action: 'get_time',
         title: 'System Clock',
-        spoken_response: `The current local time is ${timeStr}, Sir.`,
+        spoken_response: localizeActionText('get_time', langCode, { time: timeStr }),
         status: 'SUCCESS',
-        data: { time: timeStr, timestamp: now.toISOString() },
+        data: { time: timeStr, timestamp: now.toISOString(), detected_language: langCode },
       };
     }
 
-    if (
-      s === 'date' ||
-      s === 'today' ||
-      s.includes('what date is it') ||
-      s.includes('tell me the date') ||
-      s.includes("today's date") ||
-      s.includes("what's the date") ||
-      s.includes('what day is today')
-    ) {
+    const dateTriggers = [
+      'what date is it', 'tell me the date', "today's date", "what's the date", 'what day is today',
+      'date entha', 'ivvala date', 'ee roju date', 'teedi entha', 'ఈ రోజు తేదీ', 'నేటి తేదీ',
+      'aaj ki date', 'date kya hai', 'aaj ki tareekh', 'aaj ki tarikh', 'आज की तारीख',
+      'இன்றைய தேதி', 'ಇಂದಿನ ದಿನಾಂಕ', 'ഇന്നത്തെ തീയതി',
+    ];
+    if (s === 'date' || s === 'today' || dateTriggers.some((t) => s.includes(t))) {
       const now = new Date();
       const dateStr = now.toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
       return {
         category: 'LOCAL_COMMAND',
         action: 'get_date',
         title: 'System Calendar',
-        spoken_response: `Today is ${dateStr}, Sir.`,
+        spoken_response: localizeActionText('get_date', langCode, { date: dateStr }),
         status: 'SUCCESS',
-        data: { date: dateStr, timestamp: now.toISOString() },
+        data: { date: dateStr, timestamp: now.toISOString(), detected_language: langCode },
       };
     }
 
     // 2. Calculations (CALCULATION)
-    const calcTriggers = ['calculate', 'add', 'subtract', 'multiply', 'divide', 'what is', 'how much is', '% of', 'percent of'];
-    const hasCalcIntent = calcTriggers.some((t) => s.includes(t)) || /\d+\s*[\+\-\*\/x]\s*\d+/.test(s);
+    const calcTriggers = [
+      'calculate', 'add', 'subtract', 'multiply', 'divide', 'what is', 'how much is', '% of', 'percent of',
+      'guna', 'bhag', 'jodo', 'ghatao', 'kalupu', 'kalipithe', 'theesey', 'bhaginchu', 'guninchu', 'entha',
+    ];
+    const hasCalcIntent = calcTriggers.some((t) => s.includes(t)) || /\d+\s*[\+\-\*\/x×÷]\s*\d+/.test(s);
     if (hasCalcIntent) {
       const expr = SafeCalculator.parseNaturalLanguage(s);
       if (expr) {
@@ -388,12 +405,13 @@ export class CommandRouter {
             category: 'CALCULATION',
             action: 'calculate',
             title: 'Safe Arithmetic Core',
-            spoken_response: `The calculated result is ${evalRes.result}, Sir.`,
+            spoken_response: localizeActionText('calculate', langCode, { result: evalRes.result }),
             status: 'SUCCESS',
             data: {
               expression: expr,
               result: evalRes.result,
               display: `${expr} = ${evalRes.result}`,
+              detected_language: langCode,
             },
           };
         } else if (evalRes.message.includes('undefined') || evalRes.message.includes('zero')) {
@@ -409,34 +427,73 @@ export class CommandRouter {
       }
     }
 
-    // 3. Browser Actions: Specific Sites
+    // 3. Web Search (Check YouTube mixed-language search BEFORE site open!)
+    const ytMixed = raw.match(/(?:youtube\s+(?:lo|par|mein|లో|पर|में))\s+(.+?)(?:\s+(?:videos?|tutorials?)?\s*(?:chupinchu|pettu|search chey\w*|vethuku|dikhao|chalao|search karo|చూపించు|పెట్టు|सर्च करो|दिखाओ))?$/i);
+    if (ytMixed && ytMixed[1]?.trim()) {
+      const q = ytMixed[1].trim();
+      const ytUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+      return {
+        category: 'WEB_SEARCH',
+        action: 'search_videos',
+        title: `Video Search: ${q}`,
+        target: ytUrl,
+        spoken_response: localizeActionText('search_videos', langCode, { query: q }),
+        status: 'EXECUTING',
+        data: { query: q, url: ytUrl, type: 'video', detected_language: langCode },
+      };
+    }
+
+    // 4. Browser Actions: Specific Sites (English + Telugu/Hindi/Tamil/Kannada/Malayalam/Tinglish/Hinglish)
+    const openVerbs = [
+      'open', 'launch', 'goto', 'go to', 'visit', 'browse', 'start', 'watch', 'view',
+      'chey', 'cheyyi', 'cheyandi', 'teruvu', 'teruvandi', 'ఓపెన్', 'తెరువు', 'తెరవండి',
+      'kholo', 'khol do', 'karo', 'chalu', 'खोलो', 'चालू', 'திற', 'ತೆರೆಯಿರಿ', 'തുറക്കുക',
+    ];
+    const siteAliases: Record<string, string[]> = {
+      youtube: ['youtube', 'యూట్యూబ్', 'यूट्यूब', 'யூடியூப்', 'ಯೂಟ್ಯೂಬ್', 'യൂട്യൂബ്'],
+      google: ['google', 'గూగుల్', 'गूगल', 'கூகுள்', 'ಗೂಗಲ್', 'ഗൂഗിൾ'],
+      gmail: ['gmail', 'జీమెయిల్', 'जीमेल'],
+      github: ['github', 'గిట్హబ్', 'గిట్‌హబ్', 'गिटहब'],
+      chatgpt: ['chatgpt', 'चैटजीपीटी'],
+      facebook: ['facebook', 'फेसबुक'],
+      instagram: ['instagram', 'इंस्टाग्राम'],
+      linkedin: ['linkedin', 'लिंक्डइन'],
+      spotify: ['spotify', 'स्पॉटिफाई'],
+      netflix: ['netflix', 'नेटफ्लिक्स'],
+      wikipedia: ['wikipedia', 'विकिपीडिया'],
+    };
+
+    const hasOpenVerb = openVerbs.some((v) => s.includes(v));
     for (const [siteKey, siteInfo] of Object.entries(SAFE_WEBSITES)) {
-      const siteRegexes = [
-        new RegExp(`\\b(open|launch|goto|go to|visit|browse|start|watch|view)\\s+${siteKey}\\b`, 'i'),
-        new RegExp(`^${siteKey}$`, 'i'),
-        new RegExp(`\\b${siteKey}\\.com\\b`, 'i'),
-        new RegExp(`i want to (watch|browse|use|open)\\s+${siteKey}\\b`, 'i'),
-      ];
-      if (siteRegexes.some((r) => r.test(s))) {
+      const aliases = siteAliases[siteKey] || [siteKey];
+      const matched = aliases.some((alias) => {
+        if (s === alias.toLowerCase()) return true;
+        if (/^[a-z0-9]+$/i.test(alias)) {
+          return new RegExp(`\\b${alias}\\b`, 'i').test(s) && (hasOpenVerb || s.includes(`${alias}.com`));
+        }
+        return raw.includes(alias) && hasOpenVerb;
+      });
+      if (matched) {
         return {
           category: 'BROWSER_ACTION',
           action: 'open_url',
           title: `Open ${siteInfo.name}`,
           target: siteInfo.url,
-          spoken_response: `Opening ${siteInfo.name}, Sir.`,
+          spoken_response: localizeActionText('open_url', langCode, { site: siteInfo.name }),
           status: 'EXECUTING',
           data: {
             url: siteInfo.url,
             site: siteInfo.name,
             fallback_link: siteInfo.url,
             icon: siteInfo.icon,
+            detected_language: langCode,
           },
         };
       }
     }
 
-    // 4. Browser Actions: Direct URLs
-    const urlMatch = raw.match(/\b(https?:\/\/[^\s]+|www\.[^\s]+|[a-zA-Z0-9-]+\.(?:com|org|net|io|ai|dev|edu|gov)(?:\/[^\s]*)?)\b/i);
+    // 4. Browser Actions: Direct URLs (explicitly catches unsafe schemes like javascript:, data:, file:)
+    const urlMatch = raw.match(/\b((?:https?|file):\/\/[^\s]+|(?:javascript|data|vbscript|blob):[^\s]+|www\.[^\s]+|[a-zA-Z0-9-]+\.(?:com|org|net|io|ai|dev|edu|gov)(?:\/[^\s]*)?)\b/i);
     if (urlMatch && ['open', 'go to', 'launch', 'visit', 'browse', 'navigate'].some((w) => s.includes(w))) {
       const candidateUrl = urlMatch[1];
       const sanitized = URLValidator.sanitizeOrDefault(candidateUrl);
@@ -518,88 +575,97 @@ export class CommandRouter {
       }
     }
 
+    // Web Search: Suffix patterns (Tinglish / Hinglish / Indic)
+    const searchSuffixes = [
+      'gurinchi search chey', 'kosam search chey', 'search chey', 'search cheyyi', 'vethuku',
+      'search karo', 'khojo', 'dhundo', 'గురించి సెర్చ్ చెయ్', 'సెర్చ్ చెయ్', 'सर्च करो', 'खोजो',
+    ];
+    for (const suffix of searchSuffixes) {
+      const idx = s.lastIndexOf(suffix);
+      if (idx > 1) {
+        const q = raw.slice(0, idx).replace(/^(?:hey\s+|hi\s+)?jarvis[,.]?\s*/i, '').trim();
+        if (q) {
+          const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+          return {
+            category: 'WEB_SEARCH',
+            action: 'search_web',
+            title: `Web Search: ${q}`,
+            target: searchUrl,
+            spoken_response: localizeActionText('search_web', langCode, { query: q }),
+            status: 'EXECUTING',
+            data: { query: q, url: searchUrl, type: 'web', detected_language: langCode },
+          };
+        }
+      }
+    }
+
     // 6. Windows Desktop Applications
     for (const [appKey, appInfo] of Object.entries(SAFE_DESKTOP_APPS)) {
-      const appRegex = new RegExp(`\\b(open|launch|start|run)\\s+${appKey}\\b`, 'i');
-      if (appRegex.test(s) || s === appKey) {
+      const appRegex = new RegExp(`\\b${appKey}\\b`, 'i');
+      if (s === appKey || (appRegex.test(s) && hasOpenVerb)) {
         return {
           category: 'LOCAL_COMMAND',
           action: 'launch_desktop_app',
           title: `Launch ${appInfo.name}`,
           target: appInfo.cmd,
-          spoken_response: `Launching ${appInfo.name}, Sir.`,
+          spoken_response: localizeActionText('launch_desktop_app', langCode, { app_name: appInfo.name }),
           status: 'EXECUTING',
           data: {
             app_name: appInfo.name,
             executable: appInfo.cmd,
             description: appInfo.desc,
             web_fallback: appInfo.webFallback,
+            detected_language: langCode,
           },
         };
       }
     }
 
-    // 7. System Diagnostics
+    // 7. System Diagnostics (never fabricate fake telemetry!)
     if (s.includes('system status') || s.includes('run diagnostic') || s.includes('diagnostic scan') || s.includes('system health') || s === 'diagnostics') {
       return {
         category: 'SYSTEM_ACTION',
         action: 'system_diagnostic',
         title: 'System Diagnostics',
-        spoken_response: 'Running diagnostic scan. All quantum neural nodes, cryptographic buffers, and telemetry channels are functioning at 100% capacity.',
-        status: 'SUCCESS',
-        data: {
-          cpu: '1.8%',
-          ram: '46.4 MB',
-          uptime: '99.98%',
-          defense_nodes: '14/14 Active',
-        },
+        spoken_response: 'Backend diagnostic telemetry requires an active server connection.',
+        status: 'EXECUTING',
+        data: { detected_language: langCode },
       };
     }
 
     // 8. Task Management
-    if (['add task', 'create task', 'new task', 'remind me to'].some((w) => s.startsWith(w))) {
-      const taskTitle = raw.replace(/^(add task|create task|new task|remind me to)\s+/i, '').trim();
+    if (['add task', 'create task', 'new task', 'remind me to', 'task add chey', 'task add karo', 'yaad dila'].some((w) => s.startsWith(w))) {
+      const taskTitle = raw.replace(/^(add task|create task|new task|remind me to|task add chey|task add karo|yaad dila(?:na| do)?)\s+/i, '').trim();
       return {
         category: 'TASK_MANAGEMENT',
         action: 'create_task',
         title: `Create Task: ${taskTitle}`,
-        spoken_response: `Directive cataloged into task queue: '${taskTitle}', Sir.`,
+        spoken_response: localizeActionText('create_task', langCode, { title: taskTitle }),
         status: 'SUCCESS',
-        data: { title: taskTitle, priority: 'NORMAL' },
+        data: { title: taskTitle, priority: 'NORMAL', detected_language: langCode },
       };
     }
 
-    // 9. Information Retrieval
-    if (['weather', 'temperature', 'forecast', 'meteorological'].some((w) => s.includes(w))) {
+    // 9. Information Retrieval (let backend fetch REAL live weather instead of hardcoded values!)
+    if (['weather', 'temperature', 'forecast', 'meteorological', 'mausam', 'వాతావరణం', 'मौसम'].some((w) => s.includes(w))) {
       return {
         category: 'INFORMATION_RETRIEVAL',
         action: 'get_weather',
         title: 'Meteorological Telemetry',
-        spoken_response: 'Current meteorological telemetry indicates clear skies at 24°C with 45% humidity in Phagwara.',
-        status: 'SUCCESS',
-        data: { city: 'Phagwara', temp: 24, condition: 'Clear Sky' },
+        spoken_response: '',
+        status: 'UNDERSTANDING',
+        data: { query: raw, detected_language: langCode },
       };
     }
 
-    if (['sports score', 'cricket score', 'football score', 'f1 standings', 'match score'].some((w) => s.includes(w))) {
-      return {
-        category: 'INFORMATION_RETRIEVAL',
-        action: 'get_sports',
-        title: 'Athletic Fixtures Radar',
-        spoken_response: 'Sports telemetry radar is synchronized. Active fixtures for Champions League, Formula 1, and Cricket are ready for inspection.',
-        status: 'SUCCESS',
-        data: { section: 'sports' },
-      };
-    }
-
-    // 10. AI Conversation (Fallthrough)
+    // 10. AI Conversation (Fallthrough to real Gemini backend!)
     return {
       category: 'AI_CONVERSATION',
       action: 'conversational_ai',
-      title: 'Neural Conversational Core',
+      title: 'Gemini Multilingual Core',
       spoken_response: '',
       status: 'UNDERSTANDING',
-      data: { query: raw },
+      data: { query: raw, detected_language: langCode },
     };
   }
 }

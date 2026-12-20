@@ -18,6 +18,7 @@ import {
 import { JarvisAvatar, AvatarState } from '../components/3d/JarvisAvatar';
 import { HolographicCard } from '../components/hud/HolographicCard';
 import { voiceEngine, VoiceSettings } from '../services/voiceEngine';
+import { SPEECH_INPUT_LANGUAGES, getLanguageBadge } from '../utils/languages';
 import { sound } from '../utils/sound';
 
 export const VoicePage: React.FC = () => {
@@ -29,13 +30,18 @@ export const VoicePage: React.FC = () => {
   const [fallbackText, setFallbackText] = useState<string>('');
   const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [settings, setSettings] = useState<VoiceSettings>(voiceEngine.getSettings());
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
 
   useEffect(() => {
     // Subscribe to voiceEngine events
     const unsubState = voiceEngine.onStateChange((st) => setAvatarState(st));
     const unsubAudio = voiceEngine.onAudioLevel((lvl) => setAudioLevel(lvl));
     const unsubTranscript = voiceEngine.onTranscript((text) => setTranscript(text));
-    const unsubAction = voiceEngine.onActionResult((res) => setActionResult(res));
+    const unsubAction = voiceEngine.onActionResult((res) => {
+      setActionResult(res);
+      if (res?.response) setLastResponse(res.response);
+    });
+    const unsubNotice = voiceEngine.onNotice((n) => setVoiceNotice(n));
 
     setAvailableVoices(voiceEngine.getVoices());
     const interval = setInterval(() => {
@@ -51,6 +57,7 @@ export const VoicePage: React.FC = () => {
       unsubAudio();
       unsubTranscript();
       unsubAction();
+      unsubNotice();
       clearInterval(interval);
     };
   }, []);
@@ -78,7 +85,7 @@ export const VoicePage: React.FC = () => {
     const query = fallbackText.trim();
     setTranscript(query);
     setFallbackText('');
-    const reply = await voiceEngine.processDirective(query);
+    const reply = await voiceEngine.processDirective(query, settings.recognitionLang);
     setLastResponse(reply);
   };
 
@@ -158,7 +165,25 @@ export const VoicePage: React.FC = () => {
         </div>
 
         {/* Central Trigger Action Controls - Cleanly placed under viewport without overlay collision */}
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-4 z-20">
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-3 z-20">
+          <select
+            value={settings.recognitionLang}
+            onChange={(e) => {
+              const lang = e.target.value;
+              setSettings({ ...settings, recognitionLang: lang });
+              voiceEngine.updateSettings({ recognitionLang: lang });
+              sound.playClick();
+            }}
+            title="Speech Recognition Language"
+            className="px-4 py-3 rounded-full bg-black/80 text-white border border-white/25 text-xs font-mono uppercase tracking-wider focus:outline-none focus:border-white cursor-pointer"
+          >
+            {SPEECH_INPUT_LANGUAGES.map((l) => (
+              <option key={l.code} value={l.speechLocale} className="bg-black text-white">
+                {l.nativeLabel} ({l.shortBadge})
+              </option>
+            ))}
+          </select>
+
           <button
             onClick={handleToggleListening}
             className={`px-6 py-3 rounded-full flex items-center justify-center gap-2.5 text-xs font-hud font-black tracking-widest uppercase transition-all duration-300 shadow-[0_0_30px_rgba(255,255,255,0.25)] hover:scale-105 cursor-pointer ${
@@ -209,11 +234,16 @@ export const VoicePage: React.FC = () => {
           <div className="text-xs font-hud font-bold tracking-widest text-white uppercase">
             {avatarState === 'LISTENING'
               ? 'SPEAK YOUR DIRECTIVE INTO THE MICROPHONE'
-              : 'CLICK TO ACTIVATE NATURAL VOICE CONVERSATION'}
+              : 'CLICK TO ACTIVATE MULTILINGUAL VOICE CONVERSATION'}
           </div>
           <div className="text-[10px] font-mono text-gray-400">
-            Three.js WebGL Hologram • Web Speech API • Low-Latency Audio Pipeline
+            English • తెలుగు • हिन्दी • தமிழ் • ಕನ್ನಡ • മലയാളം • Tinglish • Hinglish
           </div>
+          {voiceNotice && (
+            <div className="mt-2 inline-block px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[10px] font-mono text-amber-200">
+              {voiceNotice}
+            </div>
+          )}
         </div>
       </HolographicCard>
 
@@ -267,9 +297,19 @@ export const VoicePage: React.FC = () => {
           )}
 
           {lastResponse && (
-            <div className="mt-3 pt-2 border-t border-white/10 flex justify-end">
+            <div className="mt-3 pt-2 border-t border-white/10 flex items-center justify-between gap-2">
+              <div className="text-[10px] font-mono text-gray-400">
+                {actionResult?.detected_language && (
+                  <span className="px-2 py-0.5 rounded bg-white/10 border border-white/15 text-white mr-2">
+                    {getLanguageBadge(actionResult.detected_language)}
+                  </span>
+                )}
+                {actionResult?.model && <span>{actionResult.model}</span>}
+              </div>
               <button
-                onClick={() => voiceEngine.speak(lastResponse)}
+                onClick={() =>
+                  voiceEngine.speak(lastResponse, actionResult?.speech_locale || actionResult?.detected_language)
+                }
                 className="px-4 py-1.5 rounded-full bg-white text-black font-black text-xs font-hud hover:bg-[#E5E5E5] flex items-center gap-1.5 transition-all shadow-[0_0_12px_rgba(255,255,255,0.25)] cursor-pointer"
               >
                 <Volume2 className="w-4 h-4" />

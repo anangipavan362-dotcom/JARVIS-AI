@@ -36,6 +36,7 @@ class User(Base):
     tasks = relationship("Task", back_populates="user", cascade="all, delete-orphan")
     notifications = relationship("Notification", back_populates="user", cascade="all, delete-orphan")
     activity_logs = relationship("ActivityLog", back_populates="user", cascade="all, delete-orphan")
+    api_keys = relationship("UserAPIKey", back_populates="user", cascade="all, delete-orphan")
 
 
 class Session(Base):
@@ -90,6 +91,7 @@ class UserSettings(Base):
     ai_personality = Column(String(50), default="jarvis", nullable=False)
     response_length = Column(String(50), default="adaptive", nullable=False)
     ai_model = Column(String(100), default="gemini-2.5-flash", nullable=False)
+    preferred_language = Column(String(20), default="auto", nullable=False)
     
     # Notifications
     notify_news = Column(Boolean, default=True, nullable=False)
@@ -243,4 +245,37 @@ class SystemSetting(Base):
     category = Column(String(50), default="general", nullable=False)  # "security", "ai", "voice", "ui"
     description = Column(String(255), nullable=True)
     updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow, nullable=False)
+
+
+class UserAPIKey(Base):
+    """
+    Encrypted per-user authorized API key vault (never stores plaintext keys).
+    Supports credential lifecycle management, validation state, authorized rotation,
+    and per-key quota/usage counters without bypassing provider limits.
+    """
+    __tablename__ = "user_api_keys"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    provider = Column(String(50), default="gemini", nullable=False, index=True)
+    label = Column(String(100), default="Primary Gemini Key", nullable=False)
+    encrypted_key = Column(Text, nullable=False)
+    key_fingerprint = Column(String(128), nullable=False, index=True)
+    masked_key = Column(String(64), nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False)
+    is_revoked = Column(Boolean, default=False, nullable=False)
+    status = Column(String(40), default="UNCHECKED", nullable=False)  # UNCHECKED, VALID, INVALID, QUOTA_EXHAUSTED, NETWORK_ERROR, REVOKED
+    last_error = Column(Text, nullable=True)
+    last_validated_at = Column(DateTime, nullable=True)
+    requests_today = Column(Integer, default=0, nullable=False)
+    requests_total = Column(Integer, default=0, nullable=False)
+    tokens_total = Column(Integer, default=0, nullable=False)
+    errors_count = Column(Integer, default=0, nullable=False)
+    quota_reset_date = Column(String(20), nullable=True)
+    last_used_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow, nullable=False)
+
+    user = relationship("User", back_populates="api_keys")
+
 

@@ -17,8 +17,10 @@ import {
   X,
   ExternalLink,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { ApiClient } from '../services/api';
 import { voiceEngine } from '../services/voiceEngine';
+import { SPEECH_INPUT_LANGUAGES, getLanguageBadge } from '../utils/languages';
 import { Conversation, Message, ConversationSummary } from '../types';
 import { JarvisAvatar } from '../components/3d/JarvisAvatar';
 import { sound } from '../utils/sound';
@@ -35,6 +37,7 @@ export const ChatPage: React.FC = () => {
   const [editTitleText, setEditTitleText] = useState('');
   const [speakingText, setSpeakingText] = useState<string | null>(null);
   const [showMobileDrawer, setShowMobileDrawer] = useState(false);
+  const [sttLang, setSttLang] = useState<string>(voiceEngine.getSettings().recognitionLang || 'en-IN');
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
@@ -93,7 +96,7 @@ export const ChatPage: React.FC = () => {
       const recog = new SpeechRecognition();
       recog.continuous = false;
       recog.interimResults = false;
-      recog.lang = 'en-US';
+      recog.lang = sttLang || 'en-IN';
 
       recog.onstart = () => {
         setIsListening(true);
@@ -156,12 +159,13 @@ export const ChatPage: React.FC = () => {
 
     try {
       sound.playProcessing();
-      const res = await ApiClient.sendChatMessage(userText, activeConvoId || undefined);
+      const prefLang = sttLang && !sttLang.startsWith('en') ? sttLang.split('-')[0] : undefined;
+      const res = await ApiClient.sendChatMessage(userText, activeConvoId || undefined, prefLang);
       const botText =
         res?.response ||
         res?.message?.content ||
         res?.content ||
-        'Directive processed, Sir.';
+        'No response received from the backend.';
 
       const botMsg: Message = {
         id: Date.now() + 1,
@@ -175,6 +179,14 @@ export const ChatPage: React.FC = () => {
         target: res?.target,
         action_data: res?.action_data,
         execution_result: res?.execution_result,
+        detected_language: res?.detected_language,
+        detected_language_name: res?.detected_language_name,
+        speech_locale: res?.speech_locale,
+        code_mixed: res?.code_mixed,
+        model: res?.model,
+        error_code: res?.error_code,
+        needs_api_key: res?.needs_api_key,
+        is_live_ai: res?.is_live_ai,
       };
 
       if (!activeConvoId && res?.conversation_id) {
@@ -190,18 +202,17 @@ export const ChatPage: React.FC = () => {
       }));
 
       await loadConversations();
-    } catch {
+    } catch (err: any) {
       sound.playAlert();
-      const botText = userText.toLowerCase().includes('future') || userText.toLowerCase().includes('futur')
-        ? "The future of artificial intelligence is an autonomous, symbiotic intelligence that elevates human capability. We are transitioning from isolated text prediction into embodied cognitive agents—multimodal, self-reasoning digital entities capable of perception, high-dimensional reasoning, proactive problem solving, and zero-latency human-computer dialogue. As J.A.R.V.I.S., I am designed to be the living embodiment of that future: a calm, omnipresent intelligence living inside your system, safeguarding your privacy while executing directives with mathematical precision."
-        : `I have cataloged your instruction regarding "${userText}". Local subsystems remain responsive.`;
-
+      const errMsg = err?.message || 'Unable to reach the JARVIS backend. No response was fabricated.';
       const botMsg: Message = {
         id: Date.now() + 1,
         conversation_id: activeConvoId || 1,
         role: 'assistant',
-        content: botText,
+        content: errMsg,
         created_at: new Date().toISOString(),
+        status: 'FAILED',
+        error_code: 'NETWORK_ERROR',
       };
 
       setCurrentConvo((prev) => ({
@@ -259,14 +270,14 @@ export const ChatPage: React.FC = () => {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  const handleSpeak = (text: string) => {
+  const handleSpeak = (text: string, langCode?: string) => {
     if (speakingText === text) {
       voiceEngine.stopSpeaking();
       setSpeakingText(null);
       return;
     }
     setSpeakingText(text);
-    voiceEngine.speak(text).then(() => setSpeakingText(null));
+    voiceEngine.speak(text, langCode).then(() => setSpeakingText(null));
   };
 
   const handleExport = (format: 'txt' | 'json' | 'md') => {
@@ -550,16 +561,28 @@ export const ChatPage: React.FC = () => {
                         : 'bg-white text-black border border-white ml-auto font-medium'
                     }`}
                   >
-                    <div className="flex items-center justify-between mb-1 pb-1 border-b border-white/10">
+                    <div className="flex items-center justify-between gap-2 mb-1 pb-1 border-b border-white/10">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span
+                          className={`text-[10px] font-hud font-bold uppercase tracking-wider ${
+                            isAssistant ? 'text-white' : 'text-black'
+                          }`}
+                        >
+                          {isAssistant ? 'J.A.R.V.I.S.' : 'OPERATIVE'}
+                        </span>
+                        {isAssistant && m.detected_language && (
+                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-white/10 border border-white/15 text-gray-200 font-mono">
+                            {getLanguageBadge(m.detected_language)}
+                          </span>
+                        )}
+                        {isAssistant && m.model && (
+                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-black/50 border border-white/10 text-gray-400 font-mono">
+                            {m.model}
+                          </span>
+                        )}
+                      </div>
                       <span
-                        className={`text-[10px] font-hud font-bold uppercase tracking-wider ${
-                          isAssistant ? 'text-white' : 'text-black'
-                        }`}
-                      >
-                        {isAssistant ? 'J.A.R.V.I.S.' : 'OPERATIVE'}
-                      </span>
-                      <span
-                        className={`text-[9px] ${isAssistant ? 'text-gray-400' : 'text-black/60'}`}
+                        className={`text-[9px] shrink-0 ${isAssistant ? 'text-gray-400' : 'text-black/60'}`}
                       >
                         {new Date(m.created_at).toLocaleTimeString([], {
                           hour: '2-digit',
@@ -569,6 +592,21 @@ export const ChatPage: React.FC = () => {
                     </div>
 
                     <div className="whitespace-pre-wrap">{m.content}</div>
+
+                    {/* Honest Error / API Key Setup Guidance */}
+                    {isAssistant && m.error_code && (
+                      <div className="mt-2.5 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[10px] font-mono text-amber-200 flex flex-wrap items-center justify-between gap-2">
+                        <span>Status: {m.error_code}</span>
+                        {m.needs_api_key && (
+                          <Link
+                            to="/settings#ai"
+                            className="px-2.5 py-1 rounded bg-white text-black font-hud font-bold uppercase text-[9px] hover:bg-gray-200"
+                          >
+                            Configure Gemini Key &rarr;
+                          </Link>
+                        )}
+                      </div>
+                    )}
 
                     {/* Action Execution Card */}
                     {isAssistant && m.category && m.category !== 'AI_CONVERSATION' && (
@@ -629,9 +667,9 @@ export const ChatPage: React.FC = () => {
                     {isAssistant && (
                       <div className="mt-2.5 pt-2 flex items-center justify-end gap-2 border-t border-white/10">
                         <button
-                          onClick={() => handleSpeak(m.content)}
+                          onClick={() => handleSpeak(m.content, m.speech_locale || m.detected_language)}
                           className="text-[10px] px-3 py-1 rounded-full bg-white/10 hover:bg-white text-white hover:text-black border border-white/20 hover:border-white flex items-center gap-1.5 transition-colors cursor-pointer"
-                          title="Vocal Playback (Tap to hear JARVIS)"
+                          title="Vocal Playback (Matches Detected Language)"
                         >
                           {speakingText === m.content ? (
                             <>
@@ -695,6 +733,22 @@ export const ChatPage: React.FC = () => {
         {/* Chat Input Bar */}
         <div className="p-3 sm:p-4 border-t border-white/10 bg-black/80 backdrop-blur-md">
           <form onSubmit={handleSendMessage} className="flex items-center gap-2">
+            <select
+              value={sttLang}
+              onChange={(e) => {
+                setSttLang(e.target.value);
+                voiceEngine.updateSettings({ recognitionLang: e.target.value });
+              }}
+              title="Voice / Language Input"
+              className="hidden sm:block shrink-0 min-w-[82px] h-[38px] px-2.5 bg-[#0F0F0F] border border-white/15 rounded-2xl text-[10px] font-mono text-gray-200 whitespace-nowrap focus:outline-none focus:border-white cursor-pointer"
+            >
+              {SPEECH_INPUT_LANGUAGES.map((l) => (
+                <option key={l.code} value={l.speechLocale} className="bg-black text-white">
+                  {l.shortBadge}
+                </option>
+              ))}
+            </select>
+
             <button
               type="button"
               onClick={toggleSpeechRecognition}
@@ -703,7 +757,7 @@ export const ChatPage: React.FC = () => {
                   ? 'border-white bg-white text-black animate-pulse shadow-[0_0_15px_rgba(255,255,255,0.6)]'
                   : 'border-white/20 bg-white/5 text-gray-300 hover:text-white hover:border-white'
               }`}
-              title={isListening ? 'Stop Listening' : 'Voice Input'}
+              title={isListening ? 'Stop Listening' : `Voice Input (${sttLang})`}
             >
               {isListening ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5 text-gray-400" />}
             </button>

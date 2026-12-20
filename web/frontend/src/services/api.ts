@@ -1,4 +1,5 @@
 import { CommandRouter, ActionExecutor, ActionContract, ExecutionResult } from './actionEngine';
+import { detectClientLanguage } from '../utils/languages';
 
 const rawApiUrl = (((import.meta as any).env?.VITE_API_URL as string) || '').replace(/\/+$/, '');
 const API_BASE = rawApiUrl
@@ -147,52 +148,27 @@ export class ApiClient {
     }
 
     if (endpoint.includes('/ai/chat')) {
-      let userQuery = 'status report';
+      let userQuery = '';
+      let preferredLanguage = 'auto';
       try {
         if (options.body) {
           const parsed = JSON.parse(options.body as string);
           if (parsed.message) userQuery = parsed.message;
+          if (parsed.preferred_language) preferredLanguage = parsed.preferred_language;
         }
       } catch {}
 
-      // Analyze intent using the autonomous client-side Action Engine
-      const actionContract = CommandRouter.analyzeCommand(userQuery);
-      let reply = '';
-      let isAction = false;
+      const detected = detectClientLanguage(userQuery);
+      const actionContract = CommandRouter.analyzeCommand(userQuery, preferredLanguage);
+      const isAction =
+        actionContract.category !== 'AI_CONVERSATION' &&
+        actionContract.category !== 'INFORMATION_RETRIEVAL' &&
+        actionContract.category !== 'SYSTEM_ACTION';
 
-      if (actionContract.category !== 'AI_CONVERSATION') {
-        reply = actionContract.spoken_response;
-        isAction = true;
-      } else {
-        const q = userQuery.toLowerCase().trim();
-        if (q.includes('what is artificial intelligence') || q.includes('what is ai') || q.includes('define ai') || q.includes('explain ai')) {
-          reply = "Artificial intelligence, at its core, is the science of engineering computational architectures capable of contextual reasoning, continuous learning, and intelligent decision-making. Within our architecture, it serves as the cognitive layer that understands your voice, anticipates your needs, and coordinates operations in real time.";
-        } else if (q.includes('future of ai') || q.includes('futur of ai') || q.includes('future') || q.includes('evolution')) {
-          reply = "The future of AI is quiet, autonomous, and deeply integrated into daily human life. Rather than passive chatbots waiting for text prompts, the next generation belongs to proactive, context-aware companions that run natively on your hardware, respect personal privacy, and execute complex workflows seamlessly.";
-        } else if (q.includes('who created you') || q.includes('who made you') || q.includes('who built you')) {
-          reply = "I was designed and engineered by Pavan Anangi as a bespoke, ultra-responsive personal intelligence operating system.";
-        } else if (q.includes('who are you') || q.includes('what are you') || q.includes('your name')) {
-          reply = "I am J.A.R.V.I.S., your personal digital intelligence system. I oversee your local environment, evaluate complex directives, and assist across your daily tasks and system telemetry. At your service, Sir.";
-        } else if (q.includes('how are you') || q.includes('status') || q.includes('health')) {
-          reply = "Operating at peak efficiency, Sir. System latency is at 18 milliseconds, local services are responsive, and memory utilization remains nominal. What shall we tackle next?";
-        } else if (q.includes('weather') || q.includes('meteorolog') || q.includes('forecast')) {
-          reply = "Currently 24°C with clear skies in Phagwara, 45% humidity, and a calm 12 km/h breeze. Atmospheric telemetry is nominal throughout the day, Sir.";
-        } else if (q.includes('task') || q.includes('mission') || q.includes('directive') || q.includes('todo')) {
-          reply = "Your tactical agenda is up to date, Sir. Priority directives are cataloged and ready for review in your Task Manager.";
-        } else if (q.includes('news') || q.includes('headline')) {
-          reply = "The intelligence wire is actively indexing verified technology, engineering, and scientific developments. All dispatches are current.";
-        } else if (q.includes('sports') || q.includes('f1') || q.includes('football')) {
-          reply = "Live telemetry is tracking active fixtures across Formula 1, Champions League football, and international cricket. Standings are synchronized.";
-        } else if (q.includes('memory') || q.includes('remember')) {
-          reply = "All personal preferences and operational parameters are encrypted and stored locally on your machine. Nothing leaves your personal perimeter without your explicit consent.";
-        } else if (q.includes('hello') || q.includes('hi') || q.includes('hey')) {
-          reply = "Good day, Sir. All systems are primed and listening. What directive may I execute for you?";
-        } else {
-          reply = `I have noted your query regarding "${userQuery}". All local actions, calculations, and system controls are executing natively. To enable live cloud generative reasoning, you may optionally connect your Gemini API key in Settings.`;
-        }
-      }
+      const reply = isAction
+        ? actionContract.spoken_response
+        : 'Backend API is currently unreachable, so live Google Gemini reasoning is unavailable right now. Local commands (open websites, web search, safe math, time, date, tasks) still execute directly on your device.';
 
-      // Persist to local conversation store for seamless offline/fallback experience
       const convId = 1;
       const historyKey = `jarvis_local_convo_${convId}`;
       let localMessages: any[] = [];
@@ -209,9 +185,14 @@ export class ApiClient {
         created_at: new Date().toISOString(),
         category: isAction ? actionContract.category : 'AI_CONVERSATION',
         action: isAction ? actionContract.action : 'conversational_ai',
-        status: isAction ? actionContract.status : 'SUCCESS',
+        status: isAction ? actionContract.status : 'FAILED',
         target: isAction ? actionContract.target : undefined,
         action_data: isAction ? actionContract.data : undefined,
+        detected_language: detected.code,
+        speech_locale: detected.speechLocale,
+        code_mixed: detected.codeMixed,
+        error_code: isAction ? undefined : 'BACKEND_UNREACHABLE',
+        needs_api_key: !isAction,
       };
       localMessages.push(userMsg, botMsg);
       try {
@@ -223,12 +204,19 @@ export class ApiClient {
         message: botMsg,
         conversation_id: convId,
         is_demo: !isAction,
-        model: isAction ? 'JARVIS-Action-Engine' : 'JARVIS-Digital-Human-Core',
-        category: isAction ? actionContract.category : 'AI_CONVERSATION',
-        action: isAction ? actionContract.action : 'conversational_ai',
-        status: isAction ? actionContract.status : 'SUCCESS',
-        target: isAction ? actionContract.target : undefined,
-        action_data: isAction ? actionContract.data : undefined,
+        is_live_ai: false,
+        model: isAction ? 'JARVIS-Action-Engine' : 'offline',
+        category: botMsg.category,
+        action: botMsg.action,
+        status: botMsg.status,
+        target: botMsg.target,
+        action_data: botMsg.action_data,
+        detected_language: detected.code,
+        detected_language_name: detected.code.toUpperCase(),
+        speech_locale: detected.speechLocale,
+        code_mixed: detected.codeMixed,
+        error_code: botMsg.error_code,
+        needs_api_key: botMsg.needs_api_key,
         timestamp: new Date().toISOString()
       } as unknown as T;
     }
@@ -816,33 +804,47 @@ export class ApiClient {
     return this.request<any>('/dashboard');
   }
 
-  // AI & Chat
-  public static async sendChatMessage(message: string, conversationId?: number) {
+  // AI & Chat (never fabricates AI responses; executes real device actions cleanly)
+  public static async sendChatMessage(
+    message: string,
+    conversationId?: number,
+    preferredLanguage?: string,
+    model?: string
+  ) {
     const rawRes = await this.request<any>('/ai/chat', {
       method: 'POST',
-      body: JSON.stringify({ message, conversation_id: conversationId }),
+      body: JSON.stringify({
+        message,
+        conversation_id: conversationId,
+        preferred_language: preferredLanguage || undefined,
+        model: model || undefined,
+      }),
     });
 
     const res = rawRes || {};
 
-    // Analyze action intent if not provided by backend
     let category = res.category;
     let action = res.action;
     let target = res.target;
     let actionData = res.action_data;
     let actionStatus = res.status;
 
-    const clientContract = CommandRouter.analyzeCommand(message);
-    if (clientContract.category !== 'AI_CONVERSATION') {
-      category = clientContract.category;
-      action = clientContract.action;
-      target = clientContract.target;
-      actionData = clientContract.data;
-      actionStatus = clientContract.status;
-      res.response = clientContract.spoken_response;
-    } else {
-      if (!res.response || res.response.includes('Directive acknowledged') || res.response.includes('DEMO MODE')) {
-        res.response = clientContract.spoken_response || res.response;
+    // Only use client router when backend did not already provide a real action or AI response
+    if (!category || (category === 'AI_CONVERSATION' && res.error_code === 'BACKEND_UNREACHABLE')) {
+      const clientContract = CommandRouter.analyzeCommand(message, preferredLanguage || 'auto');
+      if (
+        clientContract.category !== 'AI_CONVERSATION' &&
+        clientContract.category !== 'INFORMATION_RETRIEVAL' &&
+        clientContract.category !== 'SYSTEM_ACTION'
+      ) {
+        category = clientContract.category;
+        action = clientContract.action;
+        target = clientContract.target;
+        actionData = clientContract.data;
+        actionStatus = clientContract.status;
+        res.response = clientContract.spoken_response;
+        res.error_code = undefined;
+        res.needs_api_key = false;
       }
     }
 
@@ -852,15 +854,20 @@ export class ApiClient {
     res.action_data = actionData;
     res.status = actionStatus;
 
-    // Automatically trigger real execution for browser actions, calculations, etc.
-    if (category && category !== 'AI_CONVERSATION') {
+    // Automatically trigger real device-side execution for browser actions, web searches, etc.
+    if (
+      category &&
+      (category === 'BROWSER_ACTION' ||
+        category === 'WEB_SEARCH' ||
+        (category === 'LOCAL_COMMAND' && action === 'launch_desktop_app'))
+    ) {
       const contract: ActionContract = {
-        category: category,
+        category,
         action: action || 'execute',
         title: actionData?.site || actionData?.app_name || action || 'Directive',
         spoken_response: res.response || '',
         status: actionStatus || 'EXECUTING',
-        target: target,
+        target,
         data: actionData,
       };
 
@@ -874,6 +881,91 @@ export class ApiClient {
     }
 
     return res;
+  }
+
+  // Strict authenticated request helper for security-sensitive vault endpoints (never returns fake data!)
+  private static async strictRequest<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+    const token = this.getToken();
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      ...(options.headers as Record<string, string>),
+    };
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    const response = await fetch(`${API_BASE}${endpoint}`, { ...options, headers });
+    let data: any = null;
+    try {
+      data = await response.json();
+    } catch {}
+    if (!response.ok) {
+      const msg = data?.detail || data?.message || `Request failed (${response.status}).`;
+      throw new Error(msg);
+    }
+    return data as T;
+  }
+
+  // Gemini AI Status, Models & Language Detection
+  public static async getAiStatus() {
+    return this.strictRequest<any>('/ai/status');
+  }
+
+  public static async getAiModels() {
+    return this.strictRequest<any>('/ai/models');
+  }
+
+  public static async detectLanguage(text: string, preferredLanguage: string = 'auto') {
+    return this.strictRequest<any>('/ai/detect-language', {
+      method: 'POST',
+      body: JSON.stringify({ text, preferred_language: preferredLanguage }),
+    });
+  }
+
+  // Secure Backend-Encrypted Gemini API Key Vault (NEVER stored in browser storage!)
+  public static async listApiKeys() {
+    return this.strictRequest<any>('/ai/keys');
+  }
+
+  public static async addApiKey(payload: {
+    api_key: string;
+    label: string;
+    make_active?: boolean;
+    validate_now?: boolean;
+    model?: string;
+  }) {
+    return this.strictRequest<any>('/ai/keys', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public static async validateApiKey(payload: { key_id?: number; api_key?: string; model?: string }) {
+    return this.strictRequest<any>('/ai/keys/validate', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public static async activateApiKey(keyId: number) {
+    return this.strictRequest<any>(`/ai/keys/${keyId}/activate`, { method: 'POST' });
+  }
+
+  public static async rotateApiKey(
+    keyId: number,
+    payload: { new_api_key: string; new_label?: string; validate_now?: boolean; model?: string }
+  ) {
+    return this.strictRequest<any>(`/ai/keys/${keyId}/rotate`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public static async deleteApiKey(keyId: number) {
+    return this.strictRequest<any>(`/ai/keys/${keyId}`, { method: 'DELETE' });
+  }
+
+  public static async getAiQuota() {
+    return this.strictRequest<any>('/ai/quota');
   }
 
   // Conversations

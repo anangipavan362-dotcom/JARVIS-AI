@@ -46,6 +46,7 @@ export interface UserSettings {
   ai_personality: string;
   response_length: string;
   ai_model: string;
+  preferred_language?: string;
   notify_news: boolean;
   notify_sports: boolean;
   notify_tasks: boolean;
@@ -73,6 +74,55 @@ export interface Message {
   target?: string;
   action_data?: Record<string, any>;
   execution_result?: any;
+  detected_language?: string;
+  detected_language_name?: string;
+  speech_locale?: string;
+  code_mixed?: boolean;
+  model?: string;
+  error_code?: string;
+  needs_api_key?: boolean;
+  is_live_ai?: boolean;
+}
+
+export interface GeminiModelInfo {
+  id: string;
+  name: string;
+  description: string;
+  recommended: boolean;
+  tier: string;
+}
+
+export interface UserAPIKeyInfo {
+  id: number;
+  provider: string;
+  label: string;
+  masked_key: string;
+  is_active: boolean;
+  is_revoked: boolean;
+  status: string;
+  last_error?: string | null;
+  last_validated_at?: string | null;
+  requests_today: number;
+  requests_total: number;
+  tokens_total: number;
+  errors_count: number;
+  quota_reset_date: string;
+  last_used_at?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface QuotaReport {
+  summary: {
+    requests_today: number;
+    requests_total: number;
+    tokens_total: number;
+    errors_count: number;
+    active_keys_count: number;
+    revoked_keys_count: number;
+  };
+  keys: UserAPIKeyInfo[];
+  notice: string;
 }
 
 export interface Conversation {

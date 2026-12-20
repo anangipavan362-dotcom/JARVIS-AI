@@ -33,12 +33,20 @@ RED = "#FF3030"
 ORANGE = "#FF9900"
 WHITE = "#E8FFFF"
 
-# Optional AI backend:
+# Optional AI backend (official google-genai SDK):
 # Set your Gemini API key in Windows before starting JARVIS:
 #   setx GEMINI_API_KEY "YOUR_KEY"
 # Then open a NEW CMD window.
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+try:
+    from google import genai as _genai
+    from google.genai import types as _genai_types
+    _HAS_GENAI_SDK = True
+except ImportError:
+    _genai = None
+    _genai_types = None
+    _HAS_GENAI_SDK = False
 
 listening = False
 closing = False
@@ -579,99 +587,81 @@ def daily_update():
 # GEMINI AI
 # ============================================================
 
+def _redact_secret(msg):
+    text = str(msg or "")
+    text = re.sub(r"AIza[0-9A-Za-z_\-]{20,}", "[REDACTED_API_KEY]", text)
+    text = re.sub(r"([?&]key=)[^&\s\"']+", r"\1[REDACTED]", text)
+    return text
+
+
 def gemini_request(user_text):
     """
-    Calls Gemini through the REST API.
-
-    Optional setup:
-        setx GEMINI_API_KEY "YOUR_GEMINI_API_KEY"
-
-    A new CMD window is required after setx.
+    Calls Google Gemini via the official google-genai SDK with multilingual support
+    (English, Telugu, Hindi, Tamil, Kannada, Malayalam, Tinglish, Hinglish, and more)
+    while maintaining conversation context across language switches.
+    Never logs or exposes API keys, and never fabricates AI responses on error.
     """
-
     if not GEMINI_API_KEY:
-        return None
+        return (
+            "No GEMINI_API_KEY is configured in your environment. "
+            "Set GEMINI_API_KEY via setx to enable live multilingual Gemini responses. "
+            "Local commands (open websites, search, math, time, Windows apps) work without a key."
+        )
 
-    url = (
-        "https://generativelanguage.googleapis.com/v1beta/models/"
-        + urllib.parse.quote(GEMINI_MODEL)
-        + ":generateContent?key="
-        + urllib.parse.quote(GEMINI_API_KEY)
+    system_prompt = (
+        "You are JARVIS, an intelligent multilingual desktop AI assistant. "
+        "Automatically detect the exact language and script of the user's latest message "
+        "(English, Telugu, Hindi, Tamil, Kannada, Malayalam, Tinglish, Hinglish, or any other language) "
+        "and reply naturally in that SAME language and script while keeping full conversation context "
+        "even if earlier turns used a different language. "
+        "Never claim you executed an action unless it was actually executed by the desktop runtime. "
+        "Never fabricate facts or reveal API keys."
     )
 
-    history_text = ""
-    for role, text in conversation[-MAX_HISTORY:]:
-        history_text += role.upper() + ": " + text + "\n"
+    if _HAS_GENAI_SDK and _genai is not None:
+        try:
+            client = _genai.Client(api_key=GEMINI_API_KEY)
+            contents = []
+            for role, text in conversation[-MAX_HISTORY:]:
+                r = "user" if role == "user" else "model"
+                if text:
+                    contents.append(
+                        _genai_types.Content(role=r, parts=[_genai_types.Part.from_text(text=text)])
+                    )
+            contents.append(
+                _genai_types.Content(role="user", parts=[_genai_types.Part.from_text(text=user_text)])
+            )
+            config = _genai_types.GenerateContentConfig(
+                system_instruction=system_prompt,
+                temperature=0.7,
+                max_output_tokens=600,
+            )
+            resp = client.models.generate_content(
+                model=GEMINI_MODEL,
+                contents=contents,
+                config=config,
+            )
+            answer = (getattr(resp, "text", None) or "").strip()
+            return answer if answer else "Gemini returned an empty response. Please try again."
+        except Exception as e:
+            err = _redact_secret(e)
+            low = err.lower()
+            print("GEMINI SDK ERROR:", err)
+            if "401" in low or "403" in low or "api_key_invalid" in low or "invalid api key" in low:
+                return "Your GEMINI_API_KEY was rejected by Google (invalid or revoked). Please update it."
+            if "429" in low or "resource_exhausted" in low or "quota" in low:
+                return "Gemini API quota or rate limit reached. Limits are respected and not bypassed. Please try again later."
+            if "404" in low or "not found" in low:
+                return f"Gemini model '{GEMINI_MODEL}' is unavailable for this key. Set GEMINI_MODEL to a supported model."
+            if any(w in low for w in ("timeout", "connect", "network", "dns")):
+                return "Unable to reach Google Gemini due to a network error. Local commands remain available."
+            return f"Gemini request failed: {err[:180]}"
 
-    system_prompt = """
-You are JARVIS, a friendly, intelligent desktop AI assistant.
-Speak naturally like a helpful human assistant.
-Do not claim to have performed an action unless you actually did it.
-Keep simple answers concise.
-For conversational questions, be warm and natural.
-For technical questions, explain clearly and step by step.
-The user may ask about coding, college, technology, sports, news,
-or everyday topics.
-If current information is needed and you cannot verify it, say so
-instead of inventing facts.
-"""
-
-    prompt = (
-        system_prompt
-        + "\nConversation:\n"
-        + history_text
-        + "\nUSER: "
-        + user_text
-        + "\nJARVIS:"
+    # If google-genai package is not installed on desktop machine, report clearly
+    return (
+        "The official google-genai SDK is not installed in this Python environment. "
+        "Run 'pip install google-genai' to enable live multilingual Gemini responses."
     )
-
-    payload = {
-        "contents": [
-            {
-                "parts": [
-                    {"text": prompt}
-                ]
-            }
-        ],
-        "generationConfig": {
-            "temperature": 0.7,
-            "maxOutputTokens": 500
-        }
-    }
-
-    data = json.dumps(payload).encode("utf-8")
-
-    req = urllib.request.Request(
-        url,
-        data=data,
-        headers={
-            "Content-Type": "application/json",
-            "User-Agent": "JARVIS/2.0"
-        },
-        method="POST"
-    )
-
-    try:
-        with urllib.request.urlopen(req, timeout=30) as response:
-            raw = response.read().decode("utf-8")
-            result = json.loads(raw)
-
-        candidates = result.get("candidates", [])
-        if not candidates:
-            return None
-
-        parts = candidates[0].get("content", {}).get("parts", [])
-        answer = ""
-
-        for part in parts:
-            if "text" in part:
-                answer += part["text"]
-
-        return answer.strip() if answer.strip() else None
-
-    except Exception as e:
-        print("GEMINI ERROR:", e)
-        return None
 
 
 # ============================================================
@@ -749,20 +739,26 @@ def process_command(command):
     print("COMMAND:", raw)
     show_command("YOU: " + raw)
 
-    # ---------------- TIME ----------------
-    if text == "time" or "what time" in text or "current time" in text or "what is the time" in text:
+    # ---------------- TIME (English + Telugu/Tinglish/Hindi/Hinglish/Tamil/Kannada/Malayalam) ----------------
+    time_triggers = [
+        "what time", "current time", "what is the time",
+        "time entha", "samayam entha", "time cheppu", "సమయం ఎంత", "టైమ్ ఎంత",
+        "time kya hai", "samay kya hai", "time batao", "समय क्या है", "कितने बजे हैं",
+        "நேரம் என்ன", "ಸಮಯ ಎಷ್ಟು", "സമയം എത്ര",
+    ]
+    if text == "time" or any(t in text for t in time_triggers):
         now = datetime.now().strftime("%I:%M %p")
         speak("The current local time is " + now + ", Sir.")
         return
 
     # ---------------- DATE ----------------
-    if (
-        text == "date"
-        or "what date" in text
-        or "today's date" in text
-        or "what is the date" in text
-        or "what day is today" in text
-    ):
+    date_triggers = [
+        "what date", "today's date", "what is the date", "what day is today",
+        "date entha", "ivvala date", "ఈ రోజు తేదీ", "నేటి తేదీ",
+        "aaj ki date", "date kya hai", "aaj ki tareekh", "आज की तारीख",
+        "இன்றைய தேதி", "ಇಂದಿನ ದಿನಾಂಕ", "ഇന്നത്തെ തീയതി",
+    ]
+    if text == "date" or any(t in text for t in date_triggers):
         today = datetime.now().strftime("%A, %d %B %Y")
         speak("Today is " + today + ", Sir.")
         return
@@ -780,9 +776,14 @@ def process_command(command):
                 speak(msg)
                 return
 
-    # ---------------- WINDOWS DESKTOP APPS ----------------
+    # ---------------- WINDOWS DESKTOP APPS (Multilingual verbs) ----------------
+    open_verbs_pattern = r"(?:open|launch|start|run|kholo|khol\s+do|teruvu|chalu\s+karo)"
     for app_key in SAFE_DESKTOP_APPS:
-        if re.search(rf'\b(open|launch|start|run)\s+{re.escape(app_key)}\b', text) or text == app_key:
+        if (
+            re.search(rf"\b{open_verbs_pattern}\s+{re.escape(app_key)}\b", text)
+            or re.search(rf"\b{re.escape(app_key)}\s+(?:open\s+chey\w*|teruvu|kholo|open\s+karo|chalu\s+karo)\b", text)
+            or text == app_key
+        ):
             launch_desktop_app(app_key)
             return
 
@@ -801,12 +802,13 @@ def process_command(command):
         speak(f"Searching Google Images for {q}, Sir.")
         return
 
-    # ---------------- OPEN WEBSITES ----------------
+    # ---------------- OPEN WEBSITES (Multilingual verbs) ----------------
     for site in WEBSITES:
         site_patterns = [
-            rf'\b(open|launch|goto|go to|visit|browse|start|watch|view)\s+{site}\b',
-            rf'^{site}$',
-            rf'i want to (watch|browse|use|open)\s+{site}\b',
+            rf"\b(open|launch|goto|go to|visit|browse|start|watch|view|kholo|teruvu)\s+{site}\b",
+            rf"\b{site}\s+(open\s+chey\w*|teruvu|kholo|open\s+karo|chalu\s+karo)\b",
+            rf"^{site}$",
+            rf"i want to (watch|browse|use|open)\s+{site}\b",
         ]
         if any(re.search(pat, text) for pat in site_patterns):
             open_website(site)
@@ -844,9 +846,6 @@ def process_command(command):
 
     def think():
         answer = gemini_request(raw)
-
-        if not answer:
-            answer = local_conversation_reply(raw)
 
         conversation.append(("assistant", answer))
 

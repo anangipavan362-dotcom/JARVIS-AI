@@ -112,6 +112,7 @@ class UserSettingsBase(BaseModel):
     ai_personality: str = "jarvis"
     response_length: str = "adaptive"
     ai_model: str = "gemini-2.5-flash"
+    preferred_language: str = "auto"
     notify_news: bool = True
     notify_sports: bool = True
     notify_tasks: bool = True
@@ -133,6 +134,7 @@ class UserSettingsUpdate(BaseModel):
     ai_personality: Optional[str] = None
     response_length: Optional[str] = None
     ai_model: Optional[str] = None
+    preferred_language: Optional[str] = None
     notify_news: Optional[bool] = None
     notify_sports: Optional[bool] = None
     notify_tasks: Optional[bool] = None
@@ -202,19 +204,55 @@ class AIChatRequest(BaseModel):
     message: str
     conversation_id: Optional[int] = None
     stream: bool = False
-    context_window: int = 10
+    context_window: int = 12
+    preferred_language: Optional[str] = None
+    model: Optional[str] = None
 
 
 class AIChatResponse(BaseModel):
     response: str
     conversation_id: int
     is_demo: bool = False
+    is_live_ai: bool = False
     model: str = "gemini-2.5-flash"
     category: Optional[str] = None
     action: Optional[str] = None
     status: Optional[str] = None
     target: Optional[str] = None
     action_data: Optional[Dict[str, Any]] = None
+    detected_language: Optional[str] = None
+    detected_language_name: Optional[str] = None
+    speech_locale: Optional[str] = None
+    code_mixed: bool = False
+    error_code: Optional[str] = None
+    needs_api_key: bool = False
+    usage: Optional[Dict[str, Any]] = None
+
+
+class APIKeyCreateRequest(BaseModel):
+    api_key: str = Field(..., min_length=10, max_length=256)
+    label: str = Field(default="Primary Gemini Key", min_length=1, max_length=100)
+    make_active: bool = True
+    validate_now: bool = True
+    model: Optional[str] = None
+
+
+class APIKeyValidateRequest(BaseModel):
+    key_id: Optional[int] = None
+    api_key: Optional[str] = None
+    model: Optional[str] = None
+
+
+class APIKeyRotateRequest(BaseModel):
+    new_api_key: str = Field(..., min_length=10, max_length=256)
+    new_label: Optional[str] = None
+    validate_now: bool = True
+    model: Optional[str] = None
+
+
+class LanguageDetectRequest(BaseModel):
+    text: str
+    preferred_language: Optional[str] = "auto"
 
 
 class AISummarizeRequest(BaseModel):

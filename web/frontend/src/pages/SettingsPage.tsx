@@ -14,6 +14,9 @@ import { ApiClient } from '../services/api';
 import { UserSettings } from '../types';
 import { NeonButton } from '../components/common/NeonButton';
 import { ThemeGallery } from '../components/theme/ThemeGallery';
+import { GeminiVaultSection } from '../components/settings/GeminiVaultSection';
+import { voiceEngine } from '../services/voiceEngine';
+import { SPEECH_INPUT_LANGUAGES } from '../utils/languages';
 import { sound } from '../utils/sound';
 
 export const SettingsPage: React.FC = () => {
@@ -31,6 +34,21 @@ export const SettingsPage: React.FC = () => {
   ]);
   const [saving, setSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [sttLang, setSttLang] = useState<string>(voiceEngine.getSettings().recognitionLang);
+  const [autoTtsLang, setAutoTtsLang] = useState<boolean>(voiceEngine.getSettings().autoMatchTtsLanguage);
+  const [voiceSupport, setVoiceSupport] = useState<Record<string, boolean>>(voiceEngine.getInstalledLanguageSupport());
+
+  useEffect(() => {
+    // Honor URL hash like /settings#ai
+    const hash = window.location.hash.replace('#', '');
+    if (['account', 'ai', 'voice', 'appearance', 'privacy', 'notifications'].includes(hash)) {
+      setActiveTab(hash as any);
+    }
+    const timer = setTimeout(() => {
+      setVoiceSupport(voiceEngine.getInstalledLanguageSupport());
+    }, 600);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     const fetchConfig = async () => {
@@ -224,6 +242,8 @@ export const SettingsPage: React.FC = () => {
                 </select>
               </div>
             </div>
+
+            <GeminiVaultSection settings={settings} onUpdateSettings={handleUpdate} />
           </div>
         )}
 
@@ -249,6 +269,61 @@ export const SettingsPage: React.FC = () => {
                 />
                 <span className="text-white">ENABLE VOICE RECOGNITION MODULE</span>
               </label>
+
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={autoTtsLang}
+                  onChange={(e) => {
+                    setAutoTtsLang(e.target.checked);
+                    voiceEngine.updateSettings({ autoMatchTtsLanguage: e.target.checked });
+                  }}
+                  className="w-4 h-4 accent-white"
+                />
+                <span className="text-white">AUTO-MATCH TEXT-TO-SPEECH VOICE TO DETECTED LANGUAGE</span>
+              </label>
+
+              <div>
+                <label className="block text-gray-400 mb-1">SPEECH RECOGNITION (STT) INPUT LANGUAGE:</label>
+                <select
+                  value={sttLang}
+                  onChange={(e) => {
+                    setSttLang(e.target.value);
+                    voiceEngine.updateSettings({ recognitionLang: e.target.value });
+                    sound.playClick();
+                  }}
+                  className="w-full px-3 py-2 bg-black/60 border border-white/15 rounded text-white focus:outline-none"
+                >
+                  {SPEECH_INPUT_LANGUAGES.map((l) => (
+                    <option key={l.code} value={l.speechLocale} className="bg-black text-white">
+                      {l.label} — {l.nativeLabel} ({l.speechLocale})
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[10px] text-gray-500 mt-1">
+                  Use EN-IN for mixed Tinglish/Hinglish voice input, or pick Telugu/Hindi/Tamil/Kannada/Malayalam for native script dictation.
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-black/40 border border-white/10 space-y-2">
+                <div className="text-[10px] font-hud uppercase tracking-wider text-gray-300">
+                  DEVICE TTS VOICE READINESS (INSTALLED ON THIS BROWSER / OS)
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {Object.entries(voiceSupport).map(([loc, ok]) => (
+                    <span
+                      key={loc}
+                      className={`px-2.5 py-1 rounded-full border text-[10px] ${
+                        ok
+                          ? 'bg-green-500/15 text-green-300 border-green-500/30'
+                          : 'bg-white/5 text-gray-400 border-white/15'
+                      }`}
+                    >
+                      {loc}: {ok ? 'READY' : 'INSTALL OS PACK'}
+                    </span>
+                  ))}
+                </div>
+              </div>
 
               <div>
                 <div className="flex justify-between text-gray-400 mb-1">
