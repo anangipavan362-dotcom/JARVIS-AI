@@ -325,7 +325,7 @@ export class ApiClient {
         wind_speed: '12 km/h',
         pressure: 1013,
         visibility: 10,
-        is_live: true,
+        is_live: false,
         forecast: [
           { date: 'TODAY', day: 'TODAY', temp: 24, max_temp: 26, min_temp: 18, condition: 'Clear Sky', rain_prob: 5 },
           { date: 'TUE', day: 'TUE', temp: 26, max_temp: 27, min_temp: 19, condition: 'Sunny / Mild', rain_prob: 0 },

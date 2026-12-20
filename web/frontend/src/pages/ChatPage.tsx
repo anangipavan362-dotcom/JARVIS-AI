@@ -16,6 +16,7 @@ import {
   MessageSquare,
   X,
   ExternalLink,
+  ChevronDown,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ApiClient } from '../services/api';
@@ -606,7 +607,7 @@ export const ChatPage: React.FC = () => {
                     {isAssistant && m.error_code && (
                       <div className="mt-2.5 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[10px] font-mono text-amber-200 flex flex-wrap items-center justify-between gap-2">
                         <span>Status: {m.error_code}</span>
-                        {m.needs_api_key && (
+                        {(m.needs_api_key || m.error_code === 'API_KEY_MISSING' || m.error_code === 'INVALID_API_KEY') && (
                           <Link
                             to="/settings#ai"
                             className="px-2.5 py-1 rounded bg-white text-black font-hud font-bold uppercase text-[9px] hover:bg-gray-200"
@@ -747,21 +748,24 @@ export const ChatPage: React.FC = () => {
         {/* Chat Input Bar */}
         <div className="p-3 sm:p-4 border-t border-white/10 bg-black/80 backdrop-blur-md">
           <form onSubmit={handleSendMessage} className="flex items-center gap-2">
-            <select
-              value={sttLang}
-              onChange={(e) => {
-                setSttLang(e.target.value);
-                voiceEngine.updateSettings({ recognitionLang: e.target.value });
-              }}
-              title="Voice / Language Input"
-              className="hidden sm:block shrink-0 h-[38px] px-3 bg-[#0F0F0F] border border-white/15 rounded-2xl text-[10px] font-mono text-gray-200 whitespace-nowrap focus:outline-none focus:border-white cursor-pointer"
-            >
-              {SPEECH_INPUT_LANGUAGES.map((l) => (
-                <option key={l.code} value={l.speechLocale} className="bg-black text-white">
-                  {l.shortBadge}
-                </option>
-              ))}
-            </select>
+            <div className="relative hidden sm:block shrink-0">
+              <select
+                value={sttLang}
+                onChange={(e) => {
+                  setSttLang(e.target.value);
+                  voiceEngine.updateSettings({ recognitionLang: e.target.value });
+                }}
+                title="Voice / Language Input"
+                className="h-[38px] min-w-[84px] appearance-none pl-3 pr-7 bg-[#0F0F0F] border border-white/15 rounded-2xl text-[10px] font-mono text-gray-200 whitespace-nowrap focus:outline-none focus:border-white cursor-pointer"
+              >
+                {SPEECH_INPUT_LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.speechLocale} className="bg-black text-white">
+                    {l.shortBadge}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-gray-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+            </div>
 
             <button
               type="button"

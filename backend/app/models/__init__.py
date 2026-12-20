@@ -126,6 +126,12 @@ class Message(Base):
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     role = Column(String(50), nullable=False)  # "user" or "assistant" or "system"
     content = Column(Text, nullable=False)
+    detected_language = Column(String(30), nullable=True)
+    model = Column(String(100), nullable=True)
+    category = Column(String(50), nullable=True)
+    action = Column(String(80), nullable=True)
+    status = Column(String(40), nullable=True)
+    error_code = Column(String(60), nullable=True)
     created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
 
     conversation = relationship("Conversation", back_populates="messages")

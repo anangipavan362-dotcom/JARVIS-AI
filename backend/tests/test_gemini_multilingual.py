@@ -413,3 +413,104 @@ def test_real_system_diagnostic_no_fake_metrics(client):
     assert data["action_data"]["database"] == "CONNECTED"
     assert "14/14 Active" not in data["response"]
 
+
+def test_message_metadata_persisted_across_reload(client):
+    h = _register_and_headers(client, "meta_user", "meta_user@example.com")
+
+    # 1. Local Tinglish command persists metadata onto Message rows
+    r_local = client.post("/api/ai/chat", headers=h, json={"message": "time entha"})
+    assert r_local.status_code == 200
+    convo_id = r_local.json()["conversation_id"]
+
+    # 2. Conversational query without key persists error_code so Configure button works after reload
+    r_err = client.post("/api/ai/chat", headers=h, json={
+        "message": "Explain gravity in Telugu",
+        "conversation_id": convo_id,
+    })
+    assert r_err.status_code == 200
+    assert r_err.json()["error_code"] == "API_KEY_MISSING"
+
+    # Fetch persisted conversation as after a full browser refresh
+    convo_res = client.get(f"/api/conversations/{convo_id}", headers=h)
+    assert convo_res.status_code == 200
+    msgs = convo_res.json()["messages"]
+    assert len(msgs) == 4
+
+    user_1, asst_1, user_2, asst_2 = msgs
+    assert user_1["detected_language"] == "tinglish"
+    assert asst_1["detected_language"] == "tinglish"
+    assert asst_1["model"] == "JARVIS-Action-Engine"
+    assert asst_1["category"] == "LOCAL_COMMAND"
+    assert asst_1["action"] == "get_time"
+    assert asst_1["status"] == "SUCCESS"
+    assert asst_1["error_code"] is None
+
+    assert asst_2["status"] == "FAILED"
+    assert asst_2["error_code"] == "API_KEY_MISSING"
+    assert asst_2["category"] == "AI_CONVERSATION"
+
+
+def test_real_gemini_sdk_streaming_and_honest_missing_key(client, db_session):
+    h = _register_and_headers(client, "stream_user", "stream_user@example.com")
+
+    # 1. Without API key, /api/ai/stream emits an honest API_KEY_MISSING event and persists error_code
+    res_missing = client.post("/api/ai/stream", headers=h, json={"message": "Explain black holes"})
+    assert res_missing.status_code == 200
+    events_missing = [
+        json.loads(line[6:])
+        for line in res_missing.text.splitlines()
+        if line.startswith("data: ") and line != "data: [DONE]"
+    ]
+    assert len(events_missing) == 1
+    assert events_missing[0]["error_code"] == "API_KEY_MISSING"
+    assert events_missing[0]["needs_api_key"] is True
+    assert events_missing[0]["is_final"] is True
+
+    # 2. With an authorized key, /api/ai/stream yields real SDK stream chunks & tracks usage
+    client.post("/api/ai/keys", headers=h, json={
+        "api_key": FAKE_KEY_1,
+        "label": "Stream Key",
+        "make_active": True,
+        "validate_now": False,
+    })
+
+    async def _fake_stream():
+        yield SimpleNamespace(text="Namaskaram ", usage_metadata=None)
+        yield SimpleNamespace(text="Sir, ", usage_metadata=None)
+        yield SimpleNamespace(
+            text="stream active.",
+            usage_metadata=SimpleNamespace(prompt_token_count=15, candidates_token_count=10, total_token_count=25),
+        )
+
+    mock_stream_client = MagicMock()
+    mock_stream_client.aio.models.generate_content_stream = AsyncMock(return_value=_fake_stream())
+
+    with patch("app.services.ai_service.genai.Client", return_value=mock_stream_client):
+        res_ok = client.post("/api/ai/stream", headers=h, json={"message": "namaskaram jarvis"})
+        assert res_ok.status_code == 200
+        events = [
+            json.loads(line[6:])
+            for line in res_ok.text.splitlines()
+            if line.startswith("data: ") and line != "data: [DONE]"
+        ]
+        chunks = [e["chunk"] for e in events if e.get("chunk")]
+        assert "".join(chunks) == "Namaskaram Sir, stream active."
+        final_ev = events[-1]
+        assert final_ev["is_final"] is True
+        assert final_ev["status"] == "SUCCESS"
+        assert final_ev["is_live_ai"] is True
+        assert final_ev["usage"]["total_tokens"] == 25
+        convo_id = final_ev["conversation_id"]
+
+    # Confirm persisted assistant message holds full streamed text & metadata
+    convo = client.get(f"/api/conversations/{convo_id}", headers=h).json()
+    assert len(convo["messages"]) == 2
+    assert convo["messages"][1]["content"] == "Namaskaram Sir, stream active."
+    assert convo["messages"][1]["status"] == "SUCCESS"
+    assert convo["messages"][1]["model"] == "gemini-2.5-flash"
+
+    quota = client.get("/api/ai/quota", headers=h).json()
+    assert quota["summary"]["requests_total"] == 1
+    assert quota["summary"]["tokens_total"] == 25
+
+

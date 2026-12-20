@@ -3,7 +3,7 @@ import logging
 import os
 import platform
 import time
-from typing import List, Dict, Any, Optional, Tuple
+from typing import List, Dict, Any, Optional, Tuple, AsyncGenerator
 
 from google import genai
 from google.genai import types
@@ -600,6 +600,237 @@ class AIService:
 
             return {
                 "response": localize_error_message(err_code, lang_code, detail=err_detail),
+                "is_demo": False,
+                "is_live_ai": False,
+                "model": selected_model,
+                "category": CommandCategory.AI_CONVERSATION.value,
+                "action": "conversational_ai",
+                "status": ActionState.FAILED.value,
+                "target": None,
+                "action_data": {"query": message, "error": err_detail},
+                "error_code": err_code,
+                "needs_api_key": err_code in ("API_KEY_MISSING", "INVALID_API_KEY"),
+                "usage": None,
+                **base_meta(),
+            }
+
+    async def stream_response(
+        self,
+        message: str,
+        history: List[Dict[str, str]],
+        memories: Optional[List[Dict[str, str]]] = None,
+        personality: str = "jarvis",
+        response_length: str = "adaptive",
+        preferred_language: str = "auto",
+        model: Optional[str] = None,
+        db: Optional[Session] = None,
+        user_id: Optional[int] = None,
+        context_window: int = 12,
+    ) -> AsyncGenerator[Dict[str, Any], None]:
+        """
+        Real token-by-token streaming via the official google-genai SDK
+        (`client.aio.models.generate_content_stream`).
+        Deterministic local actions and honest errors emit a single structured event.
+        """
+        selected_model = (model or self.default_model or "gemini-2.5-flash").strip()
+        lang_info = detect_language(message, preferred_language=preferred_language or "auto")
+        lang_code = lang_info["code"]
+
+        def base_meta() -> Dict[str, Any]:
+            return {
+                "detected_language": lang_info["code"],
+                "detected_language_name": lang_info["name"],
+                "speech_locale": lang_info["speech_locale"],
+                "code_mixed": bool(lang_info.get("code_mixed")),
+            }
+
+        # Step 1: Deterministic local/browser/math/task/weather actions run immediately
+        action_contract = CommandRouter.analyze_command(message, preferred_language=preferred_language or "auto")
+        if action_contract["category"] != CommandCategory.AI_CONVERSATION:
+            result = await self.generate_response(
+                message=message,
+                history=history,
+                memories=memories,
+                personality=personality,
+                response_length=response_length,
+                preferred_language=preferred_language,
+                model=selected_model,
+                db=db,
+                user_id=user_id,
+                context_window=context_window,
+            )
+            yield {
+                "chunk": result["response"],
+                "full_text": result["response"],
+                "is_final": True,
+                **{k: v for k, v in result.items() if k != "response"},
+            }
+            return
+
+        # Step 2: Resolve active authorized key
+        api_key, key_row, key_source = key_vault.get_active_key(db, user_id)
+        if not api_key:
+            err_code = "INVALID_API_KEY" if key_source == "user_vault_corrupted" else "API_KEY_MISSING"
+            msg = localize_error_message(err_code, lang_code)
+            yield {
+                "chunk": msg,
+                "full_text": msg,
+                "is_final": True,
+                "is_demo": True,
+                "is_live_ai": False,
+                "model": selected_model,
+                "category": CommandCategory.AI_CONVERSATION.value,
+                "action": "conversational_ai",
+                "status": ActionState.FAILED.value,
+                "target": None,
+                "action_data": {"query": message, "key_source": key_source},
+                "error_code": err_code,
+                "needs_api_key": True,
+                "usage": None,
+                **base_meta(),
+            }
+            return
+
+        # Step 3: Build multilingual plain-text streaming prompt (no JSON wrapper during live stream)
+        memory_context = ""
+        if memories:
+            memory_context = "\nStored User Memories & Preferences:\n" + "\n".join(
+                [f"- {m.get('key', 'Note')}: {m.get('value', '')}" for m in memories[:20]]
+            )
+
+        lang_instruction = get_language_prompt_instruction(lang_info)
+        personality_note = PERSONALITY_NOTES.get(personality, PERSONALITY_NOTES["jarvis"])
+        length_note = LENGTH_NOTES.get(response_length, LENGTH_NOTES["adaptive"])
+
+        stream_system_instruction = (
+            "You are J.A.R.V.I.S. (Just A Rather Very Intelligent System), an intelligent personal multilingual AI assistant.\n"
+            "Calm, intelligent, respectful, natural, and concise. Avoid robotic cliches or filler.\n"
+            "Maintain FULL conversation context seamlessly even when the user switches languages across turns.\n"
+            "Never claim you executed real-world actions unless confirmed by the action engine. Never reveal or ask for API keys.\n"
+            f"{personality_note}\n"
+            f"{length_note}\n"
+            f"Language Directive: {lang_instruction}\n"
+            f"Respond directly in plain natural text (no JSON wrapper).{memory_context}"
+        )
+
+        contents: List[types.Content] = []
+        max_turns = max(4, min(int(context_window or 12), 24))
+        for turn in history[-max_turns:]:
+            role = "user" if turn.get("role") == "user" else "model"
+            text_part = (turn.get("content") or "").strip()
+            if text_part:
+                contents.append(types.Content(role=role, parts=[types.Part.from_text(text=text_part)]))
+        contents.append(types.Content(role="user", parts=[types.Part.from_text(text=message)]))
+
+        # Step 4: Real Google Gemini SDK async streaming
+        full_chunks: List[str] = []
+        prompt_tokens = 0
+        completion_tokens = 0
+        total_tokens = 0
+        try:
+            client = genai.Client(api_key=api_key)
+            gen_config = types.GenerateContentConfig(
+                system_instruction=stream_system_instruction,
+                temperature=self.default_temperature,
+                max_output_tokens=settings.MAX_TOKENS,
+            )
+            stream = await client.aio.models.generate_content_stream(
+                model=selected_model,
+                contents=contents,
+                config=gen_config,
+            )
+            async for part in stream:
+                usage_meta = getattr(part, "usage_metadata", None)
+                if usage_meta is not None:
+                    prompt_tokens = int(getattr(usage_meta, "prompt_token_count", prompt_tokens) or prompt_tokens)
+                    completion_tokens = int(getattr(usage_meta, "candidates_token_count", completion_tokens) or completion_tokens)
+                    total_tokens = int(getattr(usage_meta, "total_token_count", prompt_tokens + completion_tokens) or total_tokens)
+                text_delta = getattr(part, "text", None) or ""
+                if text_delta:
+                    full_chunks.append(text_delta)
+                    yield {
+                        "chunk": text_delta,
+                        "is_final": False,
+                        "is_demo": False,
+                        "is_live_ai": True,
+                        "model": selected_model,
+                        "category": CommandCategory.AI_CONVERSATION.value,
+                        "action": "conversational_ai",
+                        "status": ActionState.EXECUTING.value,
+                        "target": None,
+                        "action_data": {"query": message},
+                        "error_code": None,
+                        "needs_api_key": False,
+                        **base_meta(),
+                    }
+
+            full_text = "".join(full_chunks).strip()
+            usage_dict = {
+                "prompt_tokens": prompt_tokens,
+                "completion_tokens": completion_tokens,
+                "total_tokens": total_tokens,
+                "key_source": key_source,
+            }
+
+            if not full_text:
+                key_vault.record_usage(db, key_row, total_tokens, error_status=None)
+                empty_msg = "Google Gemini returned an empty stream response. Please rephrase your question and try again."
+                yield {
+                    "chunk": empty_msg,
+                    "full_text": empty_msg,
+                    "is_final": True,
+                    "is_demo": False,
+                    "is_live_ai": True,
+                    "model": selected_model,
+                    "category": CommandCategory.AI_CONVERSATION.value,
+                    "action": "conversational_ai",
+                    "status": ActionState.FAILED.value,
+                    "target": None,
+                    "action_data": {"query": message},
+                    "error_code": "EMPTY_RESPONSE",
+                    "needs_api_key": False,
+                    "usage": usage_dict,
+                    **base_meta(),
+                }
+                return
+
+            key_vault.record_usage(db, key_row, tokens_used=total_tokens)
+            yield {
+                "chunk": "",
+                "full_text": full_text,
+                "is_final": True,
+                "is_demo": False,
+                "is_live_ai": True,
+                "model": selected_model,
+                "category": CommandCategory.AI_CONVERSATION.value,
+                "action": "conversational_ai",
+                "status": ActionState.SUCCESS.value,
+                "target": None,
+                "action_data": {"query": message},
+                "error_code": None,
+                "needs_api_key": False,
+                "usage": usage_dict,
+                **base_meta(),
+            }
+        except (genai_errors.APIError, Exception) as exc:
+            err_code, err_detail = classify_gemini_error(exc)
+            logger.warning("Gemini stream error (%s): %s", err_code, redact_secrets(err_detail))
+
+            vault_err_status = None
+            if err_code == "INVALID_API_KEY":
+                vault_err_status = "INVALID"
+            elif err_code == "QUOTA_EXHAUSTED":
+                vault_err_status = "QUOTA_EXHAUSTED"
+            elif err_code == "NETWORK_ERROR":
+                vault_err_status = "NETWORK_ERROR"
+
+            key_vault.record_usage(db, key_row, tokens_used=0, error_status=vault_err_status, error_message=err_detail)
+            err_msg = localize_error_message(err_code, lang_code, detail=err_detail)
+            partial = "".join(full_chunks).strip()
+            yield {
+                "chunk": (f"\n\n{err_msg}" if partial else err_msg),
+                "full_text": (f"{partial}\n\n{err_msg}" if partial else err_msg),
+                "is_final": True,
                 "is_demo": False,
                 "is_live_ai": False,
                 "model": selected_model,

@@ -210,8 +210,9 @@ export const ArcReactor: React.FC<ArcReactorProps> = ({
           cy="200"
           r="65"
           fill={`url(#core-grad-${state})`}
+          style={{ transformOrigin: '200px 200px' }}
           animate={{
-            r: state === 'THINKING' ? [60, 72, 60] : (state === 'SPEAKING' ? [62, 75, 62] : [62, 68, 62]),
+            scale: state === 'THINKING' ? [0.92, 1.11, 0.92] : (state === 'SPEAKING' ? [0.95, 1.15, 0.95] : [0.95, 1.05, 0.95]),
             opacity: [0.85, 1, 0.85]
           }}
           transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}

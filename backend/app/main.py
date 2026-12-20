@@ -57,6 +57,23 @@ async def lifespan(app: FastAPI):
                     conn.exec_driver_sql(
                         "ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS preferred_language VARCHAR(20) NOT NULL DEFAULT 'auto'"
                     )
+                # Additive multilingual/action metadata columns on messages table
+                msg_cols_spec = [
+                    ("detected_language", "VARCHAR(30)"),
+                    ("model", "VARCHAR(100)"),
+                    ("category", "VARCHAR(50)"),
+                    ("action", "VARCHAR(80)"),
+                    ("status", "VARCHAR(40)"),
+                    ("error_code", "VARCHAR(60)"),
+                ]
+                if dialect == "sqlite":
+                    existing_msg_cols = [r[1] for r in conn.exec_driver_sql("PRAGMA table_info(messages)").fetchall()]
+                    for col_name, col_type in msg_cols_spec:
+                        if col_name not in existing_msg_cols:
+                            conn.exec_driver_sql(f"ALTER TABLE messages ADD COLUMN {col_name} {col_type}")
+                elif dialect == "postgresql":
+                    for col_name, col_type in msg_cols_spec:
+                        conn.exec_driver_sql(f"ALTER TABLE messages ADD COLUMN IF NOT EXISTS {col_name} {col_type}")
             except Exception as mig_err:
                 print(f"[{settings.APP_NAME}] Additive schema check notice: {mig_err}")
         print(f"[{settings.APP_NAME}] Quantum Database Schemas Initialized.")

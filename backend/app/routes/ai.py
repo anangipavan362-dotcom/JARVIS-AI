@@ -1,8 +1,7 @@
 import json
-import asyncio
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 from typing import List, Optional, Dict, Any
 
 from app.database import get_db
@@ -365,12 +364,19 @@ async def chat(
             user_id=current_user.id,
             role="user",
             content=payload.message,
+            detected_language=ai_result.get("detected_language"),
         )
         assistant_msg = Message(
             conversation_id=convo.id,
             user_id=current_user.id,
             role="assistant",
             content=ai_result["response"],
+            detected_language=ai_result.get("detected_language"),
+            model=ai_result.get("model"),
+            category=ai_result.get("category"),
+            action=ai_result.get("action"),
+            status=ai_result.get("status"),
+            error_code=ai_result.get("error_code"),
         )
         db.add(user_msg)
         db.add(assistant_msg)
@@ -417,53 +423,93 @@ async def chat_stream(
         .all()
     )
     history_records.reverse()
+    convo_id = convo.id
+    user_id = current_user.id
+    db_bind = db.get_bind()
+    StreamSession = sessionmaker(autocommit=False, autoflush=False, bind=db_bind)
     history = [{"role": m.role, "content": m.content} for m in history_records]
     memory_records = db.query(Memory).filter(Memory.user_id == current_user.id).all()
     memories = [{"key": m.key, "value": m.value} for m in memory_records]
-
-    ai_result = await ai_service.generate_response(
-        message=payload.message,
-        history=history,
-        memories=memories,
-        personality=prefs["ai_personality"],
-        response_length=prefs["response_length"],
-        preferred_language=payload.preferred_language or prefs["preferred_language"],
-        model=payload.model or prefs["ai_model"],
-        db=db,
-        user_id=current_user.id,
-        context_window=payload.context_window,
-    )
-
-    if prefs["history_retention"]:
-        db.add(Message(conversation_id=convo.id, user_id=current_user.id, role="user", content=payload.message))
-        db.add(Message(conversation_id=convo.id, user_id=current_user.id, role="assistant", content=ai_result["response"]))
-        db.commit()
+    preferred_lang = payload.preferred_language or prefs["preferred_language"]
+    selected_model = payload.model or prefs["ai_model"]
 
     async def sse_generator():
-        text = ai_result["response"]
-        words = text.split(" ")
-        for i, word in enumerate(words):
-            chunk = word + (" " if i < len(words) - 1 else "")
-            payload_data = {
-                "chunk": chunk,
-                "conversation_id": convo.id,
-                "is_demo": ai_result.get("is_demo", False),
-                "is_live_ai": ai_result.get("is_live_ai", False),
-                "model": ai_result.get("model", settings.GEMINI_MODEL),
-                "category": ai_result.get("category"),
-                "action": ai_result.get("action"),
-                "status": ai_result.get("status"),
-                "target": ai_result.get("target"),
-                "action_data": ai_result.get("action_data"),
-                "detected_language": ai_result.get("detected_language"),
-                "detected_language_name": ai_result.get("detected_language_name"),
-                "speech_locale": ai_result.get("speech_locale"),
-                "code_mixed": ai_result.get("code_mixed", False),
-                "error_code": ai_result.get("error_code"),
-                "needs_api_key": ai_result.get("needs_api_key", False),
-            }
-            yield f"data: {json.dumps(payload_data, ensure_ascii=False)}\n\n"
-            await asyncio.sleep(0.015)
+        stream_db = StreamSession()
+        accumulated: List[str] = []
+        final_meta: Dict[str, Any] = {}
+        try:
+            async for event in ai_service.stream_response(
+                message=payload.message,
+                history=history,
+                memories=memories,
+                personality=prefs["ai_personality"],
+                response_length=prefs["response_length"],
+                preferred_language=preferred_lang,
+                model=selected_model,
+                db=stream_db,
+                user_id=user_id,
+                context_window=payload.context_window,
+            ):
+                chunk_text = event.get("chunk", "")
+                if chunk_text:
+                    accumulated.append(chunk_text)
+                if event.get("is_final"):
+                    final_meta = event
+
+                payload_data = {
+                    "chunk": chunk_text,
+                    "is_final": bool(event.get("is_final")),
+                    "conversation_id": convo_id,
+                    "is_demo": event.get("is_demo", False),
+                    "is_live_ai": event.get("is_live_ai", False),
+                    "model": event.get("model", selected_model),
+                    "category": event.get("category"),
+                    "action": event.get("action"),
+                    "status": event.get("status"),
+                    "target": event.get("target"),
+                    "action_data": event.get("action_data"),
+                    "detected_language": event.get("detected_language"),
+                    "detected_language_name": event.get("detected_language_name"),
+                    "speech_locale": event.get("speech_locale"),
+                    "code_mixed": event.get("code_mixed", False),
+                    "error_code": event.get("error_code"),
+                    "needs_api_key": event.get("needs_api_key", False),
+                    "usage": event.get("usage"),
+                }
+                yield f"data: {json.dumps(payload_data, ensure_ascii=False)}\n\n"
+
+            final_text = final_meta.get("full_text") or "".join(accumulated).strip()
+            if prefs["history_retention"] and final_text:
+                stream_db.add(Message(
+                    conversation_id=convo_id,
+                    user_id=user_id,
+                    role="user",
+                    content=payload.message,
+                    detected_language=final_meta.get("detected_language"),
+                ))
+                stream_db.add(Message(
+                    conversation_id=convo_id,
+                    user_id=user_id,
+                    role="assistant",
+                    content=final_text,
+                    detected_language=final_meta.get("detected_language"),
+                    model=final_meta.get("model") or selected_model,
+                    category=final_meta.get("category"),
+                    action=final_meta.get("action"),
+                    status=final_meta.get("status"),
+                    error_code=final_meta.get("error_code"),
+                ))
+                stream_db.commit()
+
+            activity_service.log(
+                stream_db,
+                user_id,
+                "AI_CHAT_COMPLETED" if final_meta.get("status") != "FAILED" else "AI_CHAT_FAILED",
+                f"Stream convo {convo_id}, lang={final_meta.get('detected_language')}, model={final_meta.get('model')}, code={final_meta.get('error_code')}",
+            )
+        finally:
+            stream_db.close()
+
         yield "data: [DONE]\n\n"
 
     return StreamingResponse(sse_generator(), media_type="text/event-stream")

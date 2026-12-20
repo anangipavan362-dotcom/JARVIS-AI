@@ -165,6 +165,12 @@ class MessageOut(BaseModel):
     conversation_id: int
     role: str
     content: str
+    detected_language: Optional[str] = None
+    model: Optional[str] = None
+    category: Optional[str] = None
+    action: Optional[str] = None
+    status: Optional[str] = None
+    error_code: Optional[str] = None
     created_at: datetime.datetime
 
 

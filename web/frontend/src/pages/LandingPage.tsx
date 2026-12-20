@@ -109,24 +109,14 @@ export const LandingPage: React.FC = () => {
       setPromptAction(res);
       setIsPromptExecuting(false);
       sound.playAccessGranted();
-    } catch {
-      const q = query.toLowerCase();
-      let fallbackReply = "Directive processed, Sir.";
-      if (q.includes('future') || q.includes('futur') || q.includes('evolv')) {
-        fallbackReply = "The future of artificial intelligence is an autonomous, symbiotic intelligence that elevates human capability. We are transitioning from isolated text prediction into embodied cognitive agents—multimodal, self-reasoning digital entities capable of perception, high-dimensional reasoning, proactive problem solving, and zero-latency human-computer dialogue. As J.A.R.V.I.S., I am designed to be the living embodiment of that future: a calm, omnipresent intelligence living inside your system, safeguarding your privacy while executing directives with mathematical precision.";
-      } else if (q.includes('status') || q.includes('diagnostic')) {
-        fallbackReply = "Diagnostic scan complete. All 14 defense nodes, quantum memory buffers, and neural telemetry channels are operating at peak 99.98% zero-trust fidelity.";
-      } else if (q.includes('meteorolog') || q.includes('weather') || q.includes('radar')) {
-        fallbackReply = "Meteorological telemetry acquired: Atmospheric pressure 1013 hPa, ambient temperature 24°C, clear skies. Satellite radar downlink is nominal.";
-      } else if (q.includes('who are you') || q.includes('identity') || q.includes('capabilities')) {
-        fallbackReply = "I am J.A.R.V.I.S. — Just A Rather Very Intelligent System. An advanced personal AI operating system featuring procedural 3D cranial anatomy, real-time vocal articulation, and multimodal telemetry.";
-      } else {
-        fallbackReply = `I have cataloged your instruction regarding "${query}". Local subsystems remain responsive.`;
-      }
-      setPromptResponse(fallbackReply);
+    } catch (err: any) {
+      const msg =
+        err?.message ||
+        "Unable to reach the JARVIS backend right now. Local browser, math, and time commands run directly; live AI responses require a connected backend and an authorized Gemini API key in Settings.";
+      setPromptResponse(msg);
       setPromptAction(null);
       setIsPromptExecuting(false);
-      sound.playAccessGranted();
+      sound.playAlert();
     }
   };
 
